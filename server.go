@@ -1,14 +1,19 @@
 package main
 
 import (
+	auth "dictate-buddy-api/client"
 	graph "dictate-buddy-api/delivery/my-graphql"
-	"dictate-buddy-api/prisma/db"
+	"dictate-buddy-api/directive"
+	"fmt"
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/playground"
+	"github.com/clerkinc/clerk-sdk-go/clerk"
+	"github.com/go-chi/chi/v5"
+	_ "github.com/joho/godotenv/autoload"
 	"log"
 	"net/http"
 	"os"
-
-	"github.com/99designs/gqlgen/graphql/handler"
-	"github.com/99designs/gqlgen/graphql/playground"
+	"time"
 )
 
 const defaultPort = "8080"
@@ -18,23 +23,27 @@ func main() {
 	if port == "" {
 		port = defaultPort
 	}
+	r := chi.NewRouter()
 
-	client := db.NewClient()
-	if err := client.Prisma.Connect(); err != nil {
-		return
+	r.Use(clerk.WithSessionV2(auth.AuthClient))
+
+	config := graph.Config{Resolvers: &graph.Resolver{}}
+	config.Directives.Authorized = directive.IsAuthenticatedDirective
+
+	graphQLHandler := handler.NewDefaultServer(graph.NewExecutableSchema(config))
+
+	r.Handle("/", playground.Handler("GraphQL playground", "/query"))
+	r.Handle("/query", graphQLHandler)
+
+	srv := &http.Server{
+		Addr: fmt.Sprintf(":%s", port),
+		// Good practice to set timeouts to avoid Slowloris attacks.
+		WriteTimeout: time.Second * 15,
+		ReadTimeout:  time.Second * 15,
+		IdleTimeout:  time.Second * 60,
+		Handler:      r,
 	}
 
-	defer func() {
-		if err := client.Prisma.Disconnect(); err != nil {
-			panic(err)
-		}
-	}()
-
-	srv := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{Resolvers: &graph.Resolver{}}))
-
-	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
-	http.Handle("/query", srv)
-
-	log.Printf("connect to http://localhost:%s/ for GraphQL playground", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	log.Printf("Up and running with Air")
+	log.Fatal(srv.ListenAndServe())
 }

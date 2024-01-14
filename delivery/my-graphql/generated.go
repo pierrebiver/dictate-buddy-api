@@ -43,6 +43,7 @@ type ResolverRoot interface {
 }
 
 type DirectiveRoot struct {
+	Authorized func(ctx context.Context, obj interface{}, next graphql.Resolver) (res interface{}, err error)
 }
 
 type ComplexityRoot struct {
@@ -84,7 +85,6 @@ type ComplexityRoot struct {
 	}
 
 	Transcript struct {
-		Count             func(childComplexity int) int
 		CreatedAt         func(childComplexity int) int
 		DurationInSeconds func(childComplexity int) int
 		Exporter          func(childComplexity int) int
@@ -95,10 +95,6 @@ type ComplexityRoot struct {
 		Summary           func(childComplexity int) int
 		Title             func(childComplexity int) int
 		UserID            func(childComplexity int) int
-	}
-
-	TranscriptCount struct {
-		Transcription func(childComplexity int, where *model.TranscriptionSegmentWhereInput) int
 	}
 
 	TranscriptExporter struct {
@@ -126,16 +122,11 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		Count     func(childComplexity int) int
 		CreatedAt func(childComplexity int) int
 		Email     func(childComplexity int) int
 		FirstName func(childComplexity int) int
 		ID        func(childComplexity int) int
 		LastName  func(childComplexity int) int
-	}
-
-	UserCount struct {
-		Transcripts func(childComplexity int, where *model.TranscriptWhereInput) int
 	}
 }
 
@@ -381,13 +372,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Query.User(childComplexity), true
 
-	case "Transcript._count":
-		if e.complexity.Transcript.Count == nil {
-			break
-		}
-
-		return e.complexity.Transcript.Count(childComplexity), true
-
 	case "Transcript.createdAt":
 		if e.complexity.Transcript.CreatedAt == nil {
 			break
@@ -457,18 +441,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Transcript.UserID(childComplexity), true
-
-	case "TranscriptCount.transcription":
-		if e.complexity.TranscriptCount.Transcription == nil {
-			break
-		}
-
-		args, err := ec.field_TranscriptCount_transcription_args(context.TODO(), rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.complexity.TranscriptCount.Transcription(childComplexity, args["where"].(*model.TranscriptionSegmentWhereInput)), true
 
 	case "TranscriptExporter.connectorType":
 		if e.complexity.TranscriptExporter.ConnectorType == nil {
@@ -554,13 +526,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.TranscriptionSegment.TranscriptID(childComplexity), true
 
-	case "User._count":
-		if e.complexity.User.Count == nil {
-			break
-		}
-
-		return e.complexity.User.Count(childComplexity), true
-
 	case "User.createdAt":
 		if e.complexity.User.CreatedAt == nil {
 			break
@@ -596,18 +561,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.User.LastName(childComplexity), true
 
-	case "UserCount.transcripts":
-		if e.complexity.UserCount.Transcripts == nil {
-			break
-		}
-
-		args, err := ec.field_UserCount_transcripts_args(context.TODO(), rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.complexity.UserCount.Transcripts(childComplexity, args["where"].(*model.TranscriptWhereInput)), true
-
 	}
 	return 0, false
 }
@@ -618,24 +571,6 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
 		ec.unmarshalInputAudioFileObjectEqualityInput,
 		ec.unmarshalInputConnectorInput,
-		ec.unmarshalInputDateTimeFilter,
-		ec.unmarshalInputEnumTranscriptStatusFilter,
-		ec.unmarshalInputFloatNullableFilter,
-		ec.unmarshalInputNestedDateTimeFilter,
-		ec.unmarshalInputNestedEnumTranscriptStatusFilter,
-		ec.unmarshalInputNestedFloatNullableFilter,
-		ec.unmarshalInputNestedStringFilter,
-		ec.unmarshalInputNestedStringNullableFilter,
-		ec.unmarshalInputStringFilter,
-		ec.unmarshalInputStringNullableFilter,
-		ec.unmarshalInputTranscriptExporterObjectEqualityInput,
-		ec.unmarshalInputTranscriptListRelationFilter,
-		ec.unmarshalInputTranscriptRelationFilter,
-		ec.unmarshalInputTranscriptWhereInput,
-		ec.unmarshalInputTranscriptionSegmentListRelationFilter,
-		ec.unmarshalInputTranscriptionSegmentWhereInput,
-		ec.unmarshalInputUserNullableRelationFilter,
-		ec.unmarshalInputUserWhereInput,
 	)
 	first := true
 
@@ -733,7 +668,10 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 }
 
 var sources = []*ast.Source{
-	{Name: "../../schema/schema.graphql", Input: `type AudioFile {
+	{Name: "../../schema/schema.graphql", Input: `
+directive @authorized on FIELD_DEFINITION | OBJECT
+
+type AudioFile {
   transcribed: Boolean!
   url: String!
 }
@@ -760,109 +698,20 @@ type DatabaseType {
   name: String!
 }
 
-input DateTimeFilter {
-  equals: DateTimeISO
-  gt: DateTimeISO
-  gte: DateTimeISO
-  in: [DateTimeISO!]
-  lt: DateTimeISO
-  lte: DateTimeISO
-  not: NestedDateTimeFilter
-  notIn: [DateTimeISO!]
-}
-
 """
 A date-time string at UTC, such as 2007-12-03T10:15:30Z, compliant with the ` + "`" + `date-time` + "`" + ` format outlined in section 5.6 of the RFC 3339 profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar.This scalar is serialized to a string in ISO 8601 format and parsed from a string in ISO 8601 format.
 """
 scalar DateTimeISO
 
-input EnumTranscriptStatusFilter {
-  equals: TranscriptStatus
-  in: [TranscriptStatus!]
-  not: NestedEnumTranscriptStatusFilter
-  notIn: [TranscriptStatus!]
-}
-
-input FloatNullableFilter {
-  equals: Float
-  gt: Float
-  gte: Float
-  in: [Float!]
-  isSet: Boolean
-  lt: Float
-  lte: Float
-  not: NestedFloatNullableFilter
-  notIn: [Float!]
-}
-
 type Mutation {
-  createTranscript: Transcript!
+  createTranscript: Transcript! @authorized
   createUser(email: String!, firstName: String!, lastName: String!, userId: String!): Boolean!
-  deleteConnector(connectorId: String!): Boolean!
-  deleteTranscript(transcriptId: String!): Boolean!
-  deleteUser: Boolean!
-  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean!
-  updateDefaultDatabase(connectorType: NoteConnectorType!, newDefaultDatabaseId: String!): Boolean!
-  updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean!
-}
-
-input NestedDateTimeFilter {
-  equals: DateTimeISO
-  gt: DateTimeISO
-  gte: DateTimeISO
-  in: [DateTimeISO!]
-  lt: DateTimeISO
-  lte: DateTimeISO
-  not: NestedDateTimeFilter
-  notIn: [DateTimeISO!]
-}
-
-input NestedEnumTranscriptStatusFilter {
-  equals: TranscriptStatus
-  in: [TranscriptStatus!]
-  not: NestedEnumTranscriptStatusFilter
-  notIn: [TranscriptStatus!]
-}
-
-input NestedFloatNullableFilter {
-  equals: Float
-  gt: Float
-  gte: Float
-  in: [Float!]
-  isSet: Boolean
-  lt: Float
-  lte: Float
-  not: NestedFloatNullableFilter
-  notIn: [Float!]
-}
-
-input NestedStringFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  lt: String
-  lte: String
-  not: NestedStringFilter
-  notIn: [String!]
-  startsWith: String
-}
-
-input NestedStringNullableFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  isSet: Boolean
-  lt: String
-  lte: String
-  not: NestedStringNullableFilter
-  notIn: [String!]
-  startsWith: String
+  deleteConnector(connectorId: String!): Boolean! @authorized
+  deleteTranscript(transcriptId: String!): Boolean! @authorized
+  deleteUser: Boolean! @authorized
+  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
+  updateDefaultDatabase(connectorType: NoteConnectorType!, newDefaultDatabaseId: String!): Boolean! @authorized
+  updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
@@ -871,52 +720,15 @@ enum NoteConnectorType {
 }
 
 type Query {
-  connectors: [ConnectorOutput!]!
-  getConnector(connectorType: NoteConnectorType!): ConnectorOutput!
-  getTranscript(id: String!): Transcript!
-  transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount!
-  transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount!
-  user: User!
-}
-
-enum QueryMode {
-  default
-  insensitive
-}
-
-input StringFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  lt: String
-  lte: String
-  mode: QueryMode
-  not: NestedStringFilter
-  notIn: [String!]
-  startsWith: String
-}
-
-input StringNullableFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  isSet: Boolean
-  lt: String
-  lte: String
-  mode: QueryMode
-  not: NestedStringNullableFilter
-  notIn: [String!]
-  startsWith: String
+  connectors: [ConnectorOutput!]! @authorized
+  getConnector(connectorType: NoteConnectorType!): ConnectorOutput! @authorized
+  getTranscript(id: String!): Transcript! @authorized
+  transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount! @authorized
+  transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount! @authorized
+  user: User! @authorized
 }
 
 type Transcript {
-  _count: TranscriptCount
   createdAt: DateTimeISO!
   durationInSeconds: Float
   exporter: [TranscriptExporter!]!
@@ -929,31 +741,10 @@ type Transcript {
   userId: String!
 }
 
-type TranscriptCount {
-  transcription(where: TranscriptionSegmentWhereInput): Int!
-}
-
 type TranscriptExporter {
   connectorType: NoteConnectorType!
   databaseId: String!
   noteId: String!
-}
-
-input TranscriptExporterObjectEqualityInput {
-  connectorType: NoteConnectorType!
-  databaseId: String!
-  noteId: String!
-}
-
-input TranscriptListRelationFilter {
-  every: TranscriptWhereInput
-  none: TranscriptWhereInput
-  some: TranscriptWhereInput
-}
-
-input TranscriptRelationFilter {
-  is: TranscriptWhereInput
-  isNot: TranscriptWhereInput
 }
 
 type TranscriptSegmentTotalCount {
@@ -972,24 +763,6 @@ type TranscriptTotalCount {
   transcripts: [Transcript!]!
 }
 
-input TranscriptWhereInput {
-  AND: [TranscriptWhereInput!]
-  NOT: [TranscriptWhereInput!]
-  OR: [TranscriptWhereInput!]
-  createdAt: DateTimeFilter
-  durationInSeconds: FloatNullableFilter
-  exporter: [TranscriptExporterObjectEqualityInput!]
-  files: [AudioFileObjectEqualityInput!]
-  id: StringFilter
-  language: StringNullableFilter
-  status: EnumTranscriptStatusFilter
-  summary: StringNullableFilter
-  title: StringNullableFilter
-  transcription: TranscriptionSegmentListRelationFilter
-  user: UserNullableRelationFilter
-  userId: StringFilter
-}
-
 type TranscriptionSegment {
   createdAt: DateTimeISO!
   fileName: String!
@@ -998,53 +771,14 @@ type TranscriptionSegment {
   transcriptId: String!
 }
 
-input TranscriptionSegmentListRelationFilter {
-  every: TranscriptionSegmentWhereInput
-  none: TranscriptionSegmentWhereInput
-  some: TranscriptionSegmentWhereInput
-}
-
-input TranscriptionSegmentWhereInput {
-  AND: [TranscriptionSegmentWhereInput!]
-  NOT: [TranscriptionSegmentWhereInput!]
-  OR: [TranscriptionSegmentWhereInput!]
-  createdAt: DateTimeFilter
-  fileName: StringFilter
-  id: StringFilter
-  text: StringFilter
-  transcript: TranscriptRelationFilter
-  transcriptId: StringFilter
-}
-
 type User {
-  _count: UserCount
   createdAt: DateTimeISO!
   email: String!
   firstName: String!
   id: String!
   lastName: String!
 }
-
-type UserCount {
-  transcripts(where: TranscriptWhereInput): Int!
-}
-
-input UserNullableRelationFilter {
-  is: UserWhereInput
-  isNot: UserWhereInput
-}
-
-input UserWhereInput {
-  AND: [UserWhereInput!]
-  NOT: [UserWhereInput!]
-  OR: [UserWhereInput!]
-  createdAt: DateTimeFilter
-  email: StringFilter
-  firstName: StringFilter
-  id: StringFilter
-  lastName: StringFilter
-  transcripts: TranscriptListRelationFilter
-}`, BuiltIn: false},
+`, BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -1304,36 +1038,6 @@ func (ec *executionContext) field_Query_transcripts_args(ctx context.Context, ra
 		}
 	}
 	args["take"] = arg2
-	return args, nil
-}
-
-func (ec *executionContext) field_TranscriptCount_transcription_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
-	var err error
-	args := map[string]interface{}{}
-	var arg0 *model.TranscriptionSegmentWhereInput
-	if tmp, ok := rawArgs["where"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
-		arg0, err = ec.unmarshalOTranscriptionSegmentWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInput(ctx, tmp)
-		if err != nil {
-			return nil, err
-		}
-	}
-	args["where"] = arg0
-	return args, nil
-}
-
-func (ec *executionContext) field_UserCount_transcripts_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
-	var err error
-	args := map[string]interface{}{}
-	var arg0 *model.TranscriptWhereInput
-	if tmp, ok := rawArgs["where"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
-		arg0, err = ec.unmarshalOTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx, tmp)
-		if err != nil {
-			return nil, err
-		}
-	}
-	args["where"] = arg0
 	return args, nil
 }
 
@@ -1737,8 +1441,28 @@ func (ec *executionContext) _Mutation_createTranscript(ctx context.Context, fiel
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().CreateTranscript(rctx)
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().CreateTranscript(rctx)
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.Transcript); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *dictate-buddy-api/model.Transcript`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -1763,8 +1487,6 @@ func (ec *executionContext) fieldContext_Mutation_createTranscript(ctx context.C
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "_count":
-				return ec.fieldContext_Transcript__count(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Transcript_createdAt(ctx, field)
 			case "durationInSeconds":
@@ -1860,8 +1582,28 @@ func (ec *executionContext) _Mutation_deleteConnector(ctx context.Context, field
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().DeleteConnector(rctx, fc.Args["connectorId"].(string))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().DeleteConnector(rctx, fc.Args["connectorId"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -1915,8 +1657,28 @@ func (ec *executionContext) _Mutation_deleteTranscript(ctx context.Context, fiel
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().DeleteTranscript(rctx, fc.Args["transcriptId"].(string))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().DeleteTranscript(rctx, fc.Args["transcriptId"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -1970,8 +1732,28 @@ func (ec *executionContext) _Mutation_deleteUser(ctx context.Context, field grap
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().DeleteUser(rctx)
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().DeleteUser(rctx)
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2014,8 +1796,28 @@ func (ec *executionContext) _Mutation_triggerTranscription(ctx context.Context, 
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().TriggerTranscription(rctx, fc.Args["connectors"].([]*model.ConnectorInput), fc.Args["transcriptId"].(string))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().TriggerTranscription(rctx, fc.Args["connectors"].([]*model.ConnectorInput), fc.Args["transcriptId"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2069,8 +1871,28 @@ func (ec *executionContext) _Mutation_updateDefaultDatabase(ctx context.Context,
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().UpdateDefaultDatabase(rctx, fc.Args["connectorType"].(model.NoteConnectorType), fc.Args["newDefaultDatabaseId"].(string))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().UpdateDefaultDatabase(rctx, fc.Args["connectorType"].(model.NoteConnectorType), fc.Args["newDefaultDatabaseId"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2124,8 +1946,28 @@ func (ec *executionContext) _Mutation_updateTranscriptTitle(ctx context.Context,
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().UpdateTranscriptTitle(rctx, fc.Args["title"].(string), fc.Args["transcriptionId"].(string))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().UpdateTranscriptTitle(rctx, fc.Args["title"].(string), fc.Args["transcriptionId"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2179,8 +2021,28 @@ func (ec *executionContext) _Query_connectors(ctx context.Context, field graphql
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Query().Connectors(rctx)
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Query().Connectors(rctx)
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.([]*model.ConnectorOutput); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be []*dictate-buddy-api/model.ConnectorOutput`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2233,8 +2095,28 @@ func (ec *executionContext) _Query_getConnector(ctx context.Context, field graph
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Query().GetConnector(rctx, fc.Args["connectorType"].(model.NoteConnectorType))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Query().GetConnector(rctx, fc.Args["connectorType"].(model.NoteConnectorType))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.ConnectorOutput); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *dictate-buddy-api/model.ConnectorOutput`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2298,8 +2180,28 @@ func (ec *executionContext) _Query_getTranscript(ctx context.Context, field grap
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Query().GetTranscript(rctx, fc.Args["id"].(string))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Query().GetTranscript(rctx, fc.Args["id"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.Transcript); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *dictate-buddy-api/model.Transcript`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2324,8 +2226,6 @@ func (ec *executionContext) fieldContext_Query_getTranscript(ctx context.Context
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "_count":
-				return ec.fieldContext_Transcript__count(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Transcript_createdAt(ctx, field)
 			case "durationInSeconds":
@@ -2377,8 +2277,28 @@ func (ec *executionContext) _Query_transcriptSegments(ctx context.Context, field
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Query().TranscriptSegments(rctx, fc.Args["skip"].(int), fc.Args["take"].(int), fc.Args["transcriptId"].(string))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Query().TranscriptSegments(rctx, fc.Args["skip"].(int), fc.Args["take"].(int), fc.Args["transcriptId"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.TranscriptSegmentTotalCount); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *dictate-buddy-api/model.TranscriptSegmentTotalCount`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2438,8 +2358,28 @@ func (ec *executionContext) _Query_transcripts(ctx context.Context, field graphq
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Query().Transcripts(rctx, fc.Args["filter"].(*string), fc.Args["skip"].(int), fc.Args["take"].(int))
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Query().Transcripts(rctx, fc.Args["filter"].(*string), fc.Args["skip"].(int), fc.Args["take"].(int))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.TranscriptTotalCount); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *dictate-buddy-api/model.TranscriptTotalCount`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2499,8 +2439,28 @@ func (ec *executionContext) _Query_user(ctx context.Context, field graphql.Colle
 		}
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Query().User(rctx)
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Query().User(rctx)
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.User); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *dictate-buddy-api/model.User`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2525,8 +2485,6 @@ func (ec *executionContext) fieldContext_Query_user(ctx context.Context, field g
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "_count":
-				return ec.fieldContext_User__count(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
 			case "email":
@@ -2668,51 +2626,6 @@ func (ec *executionContext) fieldContext_Query___schema(ctx context.Context, fie
 				return ec.fieldContext___Schema_directives(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type __Schema", field.Name)
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Transcript__count(ctx context.Context, field graphql.CollectedField, obj *model.Transcript) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Transcript__count(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Count, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		return graphql.Null
-	}
-	res := resTmp.(*model.TranscriptCount)
-	fc.Result = res
-	return ec.marshalOTranscriptCount2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptCount(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_Transcript__count(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Transcript",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "transcription":
-				return ec.fieldContext_TranscriptCount_transcription(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type TranscriptCount", field.Name)
 		},
 	}
 	return fc, nil
@@ -3160,61 +3073,6 @@ func (ec *executionContext) fieldContext_Transcript_userId(ctx context.Context, 
 	return fc, nil
 }
 
-func (ec *executionContext) _TranscriptCount_transcription(ctx context.Context, field graphql.CollectedField, obj *model.TranscriptCount) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_TranscriptCount_transcription(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Transcription, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(int)
-	fc.Result = res
-	return ec.marshalNInt2int(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_TranscriptCount_transcription(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "TranscriptCount",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_TranscriptCount_transcription_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _TranscriptExporter_connectorType(ctx context.Context, field graphql.CollectedField, obj *model.TranscriptExporter) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_TranscriptExporter_connectorType(ctx, field)
 	if err != nil {
@@ -3530,8 +3388,6 @@ func (ec *executionContext) fieldContext_TranscriptTotalCount_transcripts(ctx co
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "_count":
-				return ec.fieldContext_Transcript__count(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Transcript_createdAt(ctx, field)
 			case "durationInSeconds":
@@ -3779,51 +3635,6 @@ func (ec *executionContext) fieldContext_TranscriptionSegment_transcriptId(ctx c
 	return fc, nil
 }
 
-func (ec *executionContext) _User__count(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_User__count(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Count, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		return graphql.Null
-	}
-	res := resTmp.(*model.UserCount)
-	fc.Result = res
-	return ec.marshalOUserCount2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserCount(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_User__count(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "User",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "transcripts":
-				return ec.fieldContext_UserCount_transcripts(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type UserCount", field.Name)
-		},
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _User_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_User_createdAt(ctx, field)
 	if err != nil {
@@ -4040,61 +3851,6 @@ func (ec *executionContext) fieldContext_User_lastName(ctx context.Context, fiel
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
 		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _UserCount_transcripts(ctx context.Context, field graphql.CollectedField, obj *model.UserCount) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_UserCount_transcripts(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Transcripts, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(int)
-	fc.Result = res
-	return ec.marshalNInt2int(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_UserCount_transcripts(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "UserCount",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_UserCount_transcripts_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
 	}
 	return fc, nil
 }
@@ -5940,1318 +5696,6 @@ func (ec *executionContext) unmarshalInputConnectorInput(ctx context.Context, ob
 	return it, nil
 }
 
-func (ec *executionContext) unmarshalInputDateTimeFilter(ctx context.Context, obj interface{}) (model.DateTimeFilter, error) {
-	var it model.DateTimeFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"equals", "gt", "gte", "in", "lt", "lte", "not", "notIn"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalODateTimeISO2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedDateTimeFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedDateTimeFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalODateTimeISO2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputEnumTranscriptStatusFilter(ctx context.Context, obj interface{}) (model.EnumTranscriptStatusFilter, error) {
-	var it model.EnumTranscriptStatusFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"equals", "in", "not", "notIn"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOTranscriptStatus2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatus(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOTranscriptStatus2ᚕdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatusᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedEnumTranscriptStatusFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedEnumTranscriptStatusFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOTranscriptStatus2ᚕdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatusᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputFloatNullableFilter(ctx context.Context, obj interface{}) (model.FloatNullableFilter, error) {
-	var it model.FloatNullableFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"equals", "gt", "gte", "in", "isSet", "lt", "lte", "not", "notIn"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "isSet":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isSet"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.IsSet = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedFloatNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedFloatNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputNestedDateTimeFilter(ctx context.Context, obj interface{}) (model.NestedDateTimeFilter, error) {
-	var it model.NestedDateTimeFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"equals", "gt", "gte", "in", "lt", "lte", "not", "notIn"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalODateTimeISO2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalODateTimeISO2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedDateTimeFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedDateTimeFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalODateTimeISO2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputNestedEnumTranscriptStatusFilter(ctx context.Context, obj interface{}) (model.NestedEnumTranscriptStatusFilter, error) {
-	var it model.NestedEnumTranscriptStatusFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"equals", "in", "not", "notIn"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOTranscriptStatus2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatus(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOTranscriptStatus2ᚕdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatusᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedEnumTranscriptStatusFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedEnumTranscriptStatusFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOTranscriptStatus2ᚕdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatusᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputNestedFloatNullableFilter(ctx context.Context, obj interface{}) (model.NestedFloatNullableFilter, error) {
-	var it model.NestedFloatNullableFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"equals", "gt", "gte", "in", "isSet", "lt", "lte", "not", "notIn"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "isSet":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isSet"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.IsSet = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedFloatNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedFloatNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputNestedStringFilter(ctx context.Context, obj interface{}) (model.NestedStringFilter, error) {
-	var it model.NestedStringFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"contains", "endsWith", "equals", "gt", "gte", "in", "lt", "lte", "not", "notIn", "startsWith"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "contains":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("contains"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Contains = data
-		case "endsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("endsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EndsWith = data
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		case "startsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("startsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.StartsWith = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputNestedStringNullableFilter(ctx context.Context, obj interface{}) (model.NestedStringNullableFilter, error) {
-	var it model.NestedStringNullableFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"contains", "endsWith", "equals", "gt", "gte", "in", "isSet", "lt", "lte", "not", "notIn", "startsWith"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "contains":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("contains"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Contains = data
-		case "endsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("endsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EndsWith = data
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "isSet":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isSet"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.IsSet = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedStringNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedStringNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		case "startsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("startsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.StartsWith = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputStringFilter(ctx context.Context, obj interface{}) (model.StringFilter, error) {
-	var it model.StringFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"contains", "endsWith", "equals", "gt", "gte", "in", "lt", "lte", "mode", "not", "notIn", "startsWith"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "contains":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("contains"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Contains = data
-		case "endsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("endsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EndsWith = data
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "mode":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mode"))
-			data, err := ec.unmarshalOQueryMode2ᚖdictateᚑbuddyᚑapiᚋmodelᚐQueryMode(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Mode = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		case "startsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("startsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.StartsWith = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputStringNullableFilter(ctx context.Context, obj interface{}) (model.StringNullableFilter, error) {
-	var it model.StringNullableFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"contains", "endsWith", "equals", "gt", "gte", "in", "isSet", "lt", "lte", "mode", "not", "notIn", "startsWith"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "contains":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("contains"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Contains = data
-		case "endsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("endsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EndsWith = data
-		case "equals":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("equals"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Equals = data
-		case "gt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gt = data
-		case "gte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("gte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Gte = data
-		case "in":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("in"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.In = data
-		case "isSet":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isSet"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.IsSet = data
-		case "lt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lt"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lt = data
-		case "lte":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lte"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Lte = data
-		case "mode":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mode"))
-			data, err := ec.unmarshalOQueryMode2ᚖdictateᚑbuddyᚑapiᚋmodelᚐQueryMode(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Mode = data
-		case "not":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("not"))
-			data, err := ec.unmarshalONestedStringNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedStringNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "notIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notIn"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NotIn = data
-		case "startsWith":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("startsWith"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.StartsWith = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputTranscriptExporterObjectEqualityInput(ctx context.Context, obj interface{}) (model.TranscriptExporterObjectEqualityInput, error) {
-	var it model.TranscriptExporterObjectEqualityInput
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"connectorType", "databaseId", "noteId"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "connectorType":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connectorType"))
-			data, err := ec.unmarshalNNoteConnectorType2dictateᚑbuddyᚑapiᚋmodelᚐNoteConnectorType(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ConnectorType = data
-		case "databaseId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("databaseId"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.DatabaseID = data
-		case "noteId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("noteId"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.NoteID = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputTranscriptListRelationFilter(ctx context.Context, obj interface{}) (model.TranscriptListRelationFilter, error) {
-	var it model.TranscriptListRelationFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"every", "none", "some"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "every":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("every"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Every = data
-		case "none":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("none"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.None = data
-		case "some":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("some"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Some = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputTranscriptRelationFilter(ctx context.Context, obj interface{}) (model.TranscriptRelationFilter, error) {
-	var it model.TranscriptRelationFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"is", "isNot"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "is":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("is"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Is = data
-		case "isNot":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isNot"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.IsNot = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputTranscriptWhereInput(ctx context.Context, obj interface{}) (model.TranscriptWhereInput, error) {
-	var it model.TranscriptWhereInput
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"AND", "NOT", "OR", "createdAt", "durationInSeconds", "exporter", "files", "id", "language", "status", "summary", "title", "transcription", "user", "userId"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "AND":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("AND"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.And = data
-		case "NOT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("NOT"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "OR":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("OR"))
-			data, err := ec.unmarshalOTranscriptWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Or = data
-		case "createdAt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("createdAt"))
-			data, err := ec.unmarshalODateTimeFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐDateTimeFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.CreatedAt = data
-		case "durationInSeconds":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("durationInSeconds"))
-			data, err := ec.unmarshalOFloatNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐFloatNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.DurationInSeconds = data
-		case "exporter":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("exporter"))
-			data, err := ec.unmarshalOTranscriptExporterObjectEqualityInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptExporterObjectEqualityInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Exporter = data
-		case "files":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("files"))
-			data, err := ec.unmarshalOAudioFileObjectEqualityInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐAudioFileObjectEqualityInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Files = data
-		case "id":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ID = data
-		case "language":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("language"))
-			data, err := ec.unmarshalOStringNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Language = data
-		case "status":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOEnumTranscriptStatusFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐEnumTranscriptStatusFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Status = data
-		case "summary":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("summary"))
-			data, err := ec.unmarshalOStringNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Summary = data
-		case "title":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("title"))
-			data, err := ec.unmarshalOStringNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringNullableFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Title = data
-		case "transcription":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("transcription"))
-			data, err := ec.unmarshalOTranscriptionSegmentListRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentListRelationFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Transcription = data
-		case "user":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("user"))
-			data, err := ec.unmarshalOUserNullableRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserNullableRelationFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.User = data
-		case "userId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userId"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.UserID = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputTranscriptionSegmentListRelationFilter(ctx context.Context, obj interface{}) (model.TranscriptionSegmentListRelationFilter, error) {
-	var it model.TranscriptionSegmentListRelationFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"every", "none", "some"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "every":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("every"))
-			data, err := ec.unmarshalOTranscriptionSegmentWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Every = data
-		case "none":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("none"))
-			data, err := ec.unmarshalOTranscriptionSegmentWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.None = data
-		case "some":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("some"))
-			data, err := ec.unmarshalOTranscriptionSegmentWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Some = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputTranscriptionSegmentWhereInput(ctx context.Context, obj interface{}) (model.TranscriptionSegmentWhereInput, error) {
-	var it model.TranscriptionSegmentWhereInput
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"AND", "NOT", "OR", "createdAt", "fileName", "id", "text", "transcript", "transcriptId"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "AND":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("AND"))
-			data, err := ec.unmarshalOTranscriptionSegmentWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.And = data
-		case "NOT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("NOT"))
-			data, err := ec.unmarshalOTranscriptionSegmentWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "OR":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("OR"))
-			data, err := ec.unmarshalOTranscriptionSegmentWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Or = data
-		case "createdAt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("createdAt"))
-			data, err := ec.unmarshalODateTimeFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐDateTimeFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.CreatedAt = data
-		case "fileName":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("fileName"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.FileName = data
-		case "id":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ID = data
-		case "text":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("text"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Text = data
-		case "transcript":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("transcript"))
-			data, err := ec.unmarshalOTranscriptRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptRelationFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Transcript = data
-		case "transcriptId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("transcriptId"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.TranscriptID = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputUserNullableRelationFilter(ctx context.Context, obj interface{}) (model.UserNullableRelationFilter, error) {
-	var it model.UserNullableRelationFilter
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"is", "isNot"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "is":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("is"))
-			data, err := ec.unmarshalOUserWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Is = data
-		case "isNot":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isNot"))
-			data, err := ec.unmarshalOUserWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInput(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.IsNot = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputUserWhereInput(ctx context.Context, obj interface{}) (model.UserWhereInput, error) {
-	var it model.UserWhereInput
-	asMap := map[string]interface{}{}
-	for k, v := range obj.(map[string]interface{}) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"AND", "NOT", "OR", "createdAt", "email", "firstName", "id", "lastName", "transcripts"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "AND":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("AND"))
-			data, err := ec.unmarshalOUserWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.And = data
-		case "NOT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("NOT"))
-			data, err := ec.unmarshalOUserWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Not = data
-		case "OR":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("OR"))
-			data, err := ec.unmarshalOUserWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInputᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Or = data
-		case "createdAt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("createdAt"))
-			data, err := ec.unmarshalODateTimeFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐDateTimeFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.CreatedAt = data
-		case "email":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("email"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Email = data
-		case "firstName":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("firstName"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.FirstName = data
-		case "id":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ID = data
-		case "lastName":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastName"))
-			data, err := ec.unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.LastName = data
-		case "transcripts":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("transcripts"))
-			data, err := ec.unmarshalOTranscriptListRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptListRelationFilter(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Transcripts = data
-		}
-	}
-
-	return it, nil
-}
-
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
@@ -7684,8 +6128,6 @@ func (ec *executionContext) _Transcript(ctx context.Context, sel ast.SelectionSe
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Transcript")
-		case "_count":
-			out.Values[i] = ec._Transcript__count(ctx, field, obj)
 		case "createdAt":
 			out.Values[i] = ec._Transcript_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -7721,45 +6163,6 @@ func (ec *executionContext) _Transcript(ctx context.Context, sel ast.SelectionSe
 			out.Values[i] = ec._Transcript_title(ctx, field, obj)
 		case "userId":
 			out.Values[i] = ec._Transcript_userId(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
-
-	for label, dfs := range deferred {
-		ec.processDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
-	}
-
-	return out
-}
-
-var transcriptCountImplementors = []string{"TranscriptCount"}
-
-func (ec *executionContext) _TranscriptCount(ctx context.Context, sel ast.SelectionSet, obj *model.TranscriptCount) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, transcriptCountImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("TranscriptCount")
-		case "transcription":
-			out.Values[i] = ec._TranscriptCount_transcription(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7993,8 +6396,6 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("User")
-		case "_count":
-			out.Values[i] = ec._User__count(ctx, field, obj)
 		case "createdAt":
 			out.Values[i] = ec._User_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -8017,45 +6418,6 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			}
 		case "lastName":
 			out.Values[i] = ec._User_lastName(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
-
-	for label, dfs := range deferred {
-		ec.processDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
-	}
-
-	return out
-}
-
-var userCountImplementors = []string{"UserCount"}
-
-func (ec *executionContext) _UserCount(ctx context.Context, sel ast.SelectionSet, obj *model.UserCount) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, userCountImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("UserCount")
-		case "transcripts":
-			out.Values[i] = ec._UserCount_transcripts(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8462,11 +6824,6 @@ func (ec *executionContext) marshalNAudioFile2ᚖdictateᚑbuddyᚑapiᚋmodel�
 	return ec._AudioFile(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNAudioFileObjectEqualityInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐAudioFileObjectEqualityInput(ctx context.Context, v interface{}) (*model.AudioFileObjectEqualityInput, error) {
-	res, err := ec.unmarshalInputAudioFileObjectEqualityInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
 func (ec *executionContext) unmarshalNBoolean2bool(ctx context.Context, v interface{}) (bool, error) {
 	res, err := graphql.UnmarshalBoolean(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -8737,11 +7094,6 @@ func (ec *executionContext) marshalNTranscriptExporter2ᚖdictateᚑbuddyᚑapi�
 	return ec._TranscriptExporter(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNTranscriptExporterObjectEqualityInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptExporterObjectEqualityInput(ctx context.Context, v interface{}) (*model.TranscriptExporterObjectEqualityInput, error) {
-	res, err := ec.unmarshalInputTranscriptExporterObjectEqualityInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
 func (ec *executionContext) marshalNTranscriptSegmentTotalCount2dictateᚑbuddyᚑapiᚋmodelᚐTranscriptSegmentTotalCount(ctx context.Context, sel ast.SelectionSet, v model.TranscriptSegmentTotalCount) graphql.Marshaler {
 	return ec._TranscriptSegmentTotalCount(ctx, sel, &v)
 }
@@ -8778,11 +7130,6 @@ func (ec *executionContext) marshalNTranscriptTotalCount2ᚖdictateᚑbuddyᚑap
 		return graphql.Null
 	}
 	return ec._TranscriptTotalCount(ctx, sel, v)
-}
-
-func (ec *executionContext) unmarshalNTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx context.Context, v interface{}) (*model.TranscriptWhereInput, error) {
-	res, err := ec.unmarshalInputTranscriptWhereInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalNTranscriptionSegment2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TranscriptionSegment) graphql.Marshaler {
@@ -8839,11 +7186,6 @@ func (ec *executionContext) marshalNTranscriptionSegment2ᚖdictateᚑbuddyᚑap
 	return ec._TranscriptionSegment(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNTranscriptionSegmentWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInput(ctx context.Context, v interface{}) (*model.TranscriptionSegmentWhereInput, error) {
-	res, err := ec.unmarshalInputTranscriptionSegmentWhereInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
 func (ec *executionContext) marshalNUser2dictateᚑbuddyᚑapiᚋmodelᚐUser(ctx context.Context, sel ast.SelectionSet, v model.User) graphql.Marshaler {
 	return ec._User(ctx, sel, &v)
 }
@@ -8856,11 +7198,6 @@ func (ec *executionContext) marshalNUser2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUser
 		return graphql.Null
 	}
 	return ec._User(ctx, sel, v)
-}
-
-func (ec *executionContext) unmarshalNUserWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInput(ctx context.Context, v interface{}) (*model.UserWhereInput, error) {
-	res, err := ec.unmarshalInputUserWhereInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalN__Directive2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirective(ctx context.Context, sel ast.SelectionSet, v introspection.Directive) graphql.Marshaler {
@@ -9116,26 +7453,6 @@ func (ec *executionContext) marshalN__TypeKind2string(ctx context.Context, sel a
 	return res
 }
 
-func (ec *executionContext) unmarshalOAudioFileObjectEqualityInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐAudioFileObjectEqualityInputᚄ(ctx context.Context, v interface{}) ([]*model.AudioFileObjectEqualityInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]*model.AudioFileObjectEqualityInput, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNAudioFileObjectEqualityInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐAudioFileObjectEqualityInput(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
 func (ec *executionContext) unmarshalOBoolean2bool(ctx context.Context, v interface{}) (bool, error) {
 	res, err := graphql.UnmarshalBoolean(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -9229,114 +7546,6 @@ func (ec *executionContext) marshalODatabaseType2ᚕᚖdictateᚑbuddyᚑapiᚋm
 	return ret
 }
 
-func (ec *executionContext) unmarshalODateTimeFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐDateTimeFilter(ctx context.Context, v interface{}) (*model.DateTimeFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputDateTimeFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalODateTimeISO2ᚕstringᚄ(ctx context.Context, v interface{}) ([]string, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]string, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNDateTimeISO2string(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) marshalODateTimeISO2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	ret := make(graphql.Array, len(v))
-	for i := range v {
-		ret[i] = ec.marshalNDateTimeISO2string(ctx, sel, v[i])
-	}
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
-}
-
-func (ec *executionContext) unmarshalODateTimeISO2ᚖstring(ctx context.Context, v interface{}) (*string, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := graphql.UnmarshalString(v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalODateTimeISO2ᚖstring(ctx context.Context, sel ast.SelectionSet, v *string) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	res := graphql.MarshalString(*v)
-	return res
-}
-
-func (ec *executionContext) unmarshalOEnumTranscriptStatusFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐEnumTranscriptStatusFilter(ctx context.Context, v interface{}) (*model.EnumTranscriptStatusFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputEnumTranscriptStatusFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOFloat2ᚕfloat64ᚄ(ctx context.Context, v interface{}) ([]float64, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]float64, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNFloat2float64(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) marshalOFloat2ᚕfloat64ᚄ(ctx context.Context, sel ast.SelectionSet, v []float64) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	ret := make(graphql.Array, len(v))
-	for i := range v {
-		ret[i] = ec.marshalNFloat2float64(ctx, sel, v[i])
-	}
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
-}
-
 func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v interface{}) (*float64, error) {
 	if v == nil {
 		return nil, nil
@@ -9353,108 +7562,6 @@ func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel as
 	return graphql.WrapContextMarshaler(ctx, res)
 }
 
-func (ec *executionContext) unmarshalOFloatNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐFloatNullableFilter(ctx context.Context, v interface{}) (*model.FloatNullableFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputFloatNullableFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalONestedDateTimeFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedDateTimeFilter(ctx context.Context, v interface{}) (*model.NestedDateTimeFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputNestedDateTimeFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalONestedEnumTranscriptStatusFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedEnumTranscriptStatusFilter(ctx context.Context, v interface{}) (*model.NestedEnumTranscriptStatusFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputNestedEnumTranscriptStatusFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalONestedFloatNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedFloatNullableFilter(ctx context.Context, v interface{}) (*model.NestedFloatNullableFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputNestedFloatNullableFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalONestedStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedStringFilter(ctx context.Context, v interface{}) (*model.NestedStringFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputNestedStringFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalONestedStringNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐNestedStringNullableFilter(ctx context.Context, v interface{}) (*model.NestedStringNullableFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputNestedStringNullableFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOQueryMode2ᚖdictateᚑbuddyᚑapiᚋmodelᚐQueryMode(ctx context.Context, v interface{}) (*model.QueryMode, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var res = new(model.QueryMode)
-	err := res.UnmarshalGQL(v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalOQueryMode2ᚖdictateᚑbuddyᚑapiᚋmodelᚐQueryMode(ctx context.Context, sel ast.SelectionSet, v *model.QueryMode) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	return v
-}
-
-func (ec *executionContext) unmarshalOString2ᚕstringᚄ(ctx context.Context, v interface{}) ([]string, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]string, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNString2string(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) marshalOString2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	ret := make(graphql.Array, len(v))
-	for i := range v {
-		ret[i] = ec.marshalNString2string(ctx, sel, v[i])
-	}
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
-}
-
 func (ec *executionContext) unmarshalOString2ᚖstring(ctx context.Context, v interface{}) (*string, error) {
 	if v == nil {
 		return nil, nil
@@ -9469,255 +7576,6 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	}
 	res := graphql.MarshalString(*v)
 	return res
-}
-
-func (ec *executionContext) unmarshalOStringFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringFilter(ctx context.Context, v interface{}) (*model.StringFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputStringFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOStringNullableFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStringNullableFilter(ctx context.Context, v interface{}) (*model.StringNullableFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputStringNullableFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalOTranscriptCount2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptCount(ctx context.Context, sel ast.SelectionSet, v *model.TranscriptCount) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	return ec._TranscriptCount(ctx, sel, v)
-}
-
-func (ec *executionContext) unmarshalOTranscriptExporterObjectEqualityInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptExporterObjectEqualityInputᚄ(ctx context.Context, v interface{}) ([]*model.TranscriptExporterObjectEqualityInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]*model.TranscriptExporterObjectEqualityInput, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNTranscriptExporterObjectEqualityInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptExporterObjectEqualityInput(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) unmarshalOTranscriptListRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptListRelationFilter(ctx context.Context, v interface{}) (*model.TranscriptListRelationFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputTranscriptListRelationFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOTranscriptRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptRelationFilter(ctx context.Context, v interface{}) (*model.TranscriptRelationFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputTranscriptRelationFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOTranscriptStatus2ᚕdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatusᚄ(ctx context.Context, v interface{}) ([]model.TranscriptStatus, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]model.TranscriptStatus, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNTranscriptStatus2dictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatus(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) marshalOTranscriptStatus2ᚕdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatusᚄ(ctx context.Context, sel ast.SelectionSet, v []model.TranscriptStatus) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	ret := make(graphql.Array, len(v))
-	var wg sync.WaitGroup
-	isLen1 := len(v) == 1
-	if !isLen1 {
-		wg.Add(len(v))
-	}
-	for i := range v {
-		i := i
-		fc := &graphql.FieldContext{
-			Index:  &i,
-			Result: &v[i],
-		}
-		ctx := graphql.WithFieldContext(ctx, fc)
-		f := func(i int) {
-			defer func() {
-				if r := recover(); r != nil {
-					ec.Error(ctx, ec.Recover(ctx, r))
-					ret = nil
-				}
-			}()
-			if !isLen1 {
-				defer wg.Done()
-			}
-			ret[i] = ec.marshalNTranscriptStatus2dictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatus(ctx, sel, v[i])
-		}
-		if isLen1 {
-			f(i)
-		} else {
-			go f(i)
-		}
-
-	}
-	wg.Wait()
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
-}
-
-func (ec *executionContext) unmarshalOTranscriptStatus2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatus(ctx context.Context, v interface{}) (*model.TranscriptStatus, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var res = new(model.TranscriptStatus)
-	err := res.UnmarshalGQL(v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalOTranscriptStatus2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptStatus(ctx context.Context, sel ast.SelectionSet, v *model.TranscriptStatus) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	return v
-}
-
-func (ec *executionContext) unmarshalOTranscriptWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInputᚄ(ctx context.Context, v interface{}) ([]*model.TranscriptWhereInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]*model.TranscriptWhereInput, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) unmarshalOTranscriptWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptWhereInput(ctx context.Context, v interface{}) (*model.TranscriptWhereInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputTranscriptWhereInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOTranscriptionSegmentListRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentListRelationFilter(ctx context.Context, v interface{}) (*model.TranscriptionSegmentListRelationFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputTranscriptionSegmentListRelationFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOTranscriptionSegmentWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInputᚄ(ctx context.Context, v interface{}) ([]*model.TranscriptionSegmentWhereInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]*model.TranscriptionSegmentWhereInput, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNTranscriptionSegmentWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInput(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) unmarshalOTranscriptionSegmentWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐTranscriptionSegmentWhereInput(ctx context.Context, v interface{}) (*model.TranscriptionSegmentWhereInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputTranscriptionSegmentWhereInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalOUserCount2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserCount(ctx context.Context, sel ast.SelectionSet, v *model.UserCount) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	return ec._UserCount(ctx, sel, v)
-}
-
-func (ec *executionContext) unmarshalOUserNullableRelationFilter2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserNullableRelationFilter(ctx context.Context, v interface{}) (*model.UserNullableRelationFilter, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputUserNullableRelationFilter(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalOUserWhereInput2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInputᚄ(ctx context.Context, v interface{}) ([]*model.UserWhereInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	var vSlice []interface{}
-	if v != nil {
-		vSlice = graphql.CoerceList(v)
-	}
-	var err error
-	res := make([]*model.UserWhereInput, len(vSlice))
-	for i := range vSlice {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNUserWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInput(ctx, vSlice[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-	return res, nil
-}
-
-func (ec *executionContext) unmarshalOUserWhereInput2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserWhereInput(ctx context.Context, v interface{}) (*model.UserWhereInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputUserWhereInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {

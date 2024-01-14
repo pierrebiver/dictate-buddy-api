@@ -1,3 +1,6 @@
+
+directive @authorized on FIELD_DEFINITION | OBJECT
+
 type AudioFile {
   transcribed: Boolean!
   url: String!
@@ -25,109 +28,20 @@ type DatabaseType {
   name: String!
 }
 
-input DateTimeFilter {
-  equals: DateTimeISO
-  gt: DateTimeISO
-  gte: DateTimeISO
-  in: [DateTimeISO!]
-  lt: DateTimeISO
-  lte: DateTimeISO
-  not: NestedDateTimeFilter
-  notIn: [DateTimeISO!]
-}
-
 """
 A date-time string at UTC, such as 2007-12-03T10:15:30Z, compliant with the `date-time` format outlined in section 5.6 of the RFC 3339 profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar.This scalar is serialized to a string in ISO 8601 format and parsed from a string in ISO 8601 format.
 """
 scalar DateTimeISO
 
-input EnumTranscriptStatusFilter {
-  equals: TranscriptStatus
-  in: [TranscriptStatus!]
-  not: NestedEnumTranscriptStatusFilter
-  notIn: [TranscriptStatus!]
-}
-
-input FloatNullableFilter {
-  equals: Float
-  gt: Float
-  gte: Float
-  in: [Float!]
-  isSet: Boolean
-  lt: Float
-  lte: Float
-  not: NestedFloatNullableFilter
-  notIn: [Float!]
-}
-
 type Mutation {
-  createTranscript: Transcript!
+  createTranscript: Transcript! @authorized
   createUser(email: String!, firstName: String!, lastName: String!, userId: String!): Boolean!
-  deleteConnector(connectorId: String!): Boolean!
-  deleteTranscript(transcriptId: String!): Boolean!
-  deleteUser: Boolean!
-  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean!
-  updateDefaultDatabase(connectorType: NoteConnectorType!, newDefaultDatabaseId: String!): Boolean!
-  updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean!
-}
-
-input NestedDateTimeFilter {
-  equals: DateTimeISO
-  gt: DateTimeISO
-  gte: DateTimeISO
-  in: [DateTimeISO!]
-  lt: DateTimeISO
-  lte: DateTimeISO
-  not: NestedDateTimeFilter
-  notIn: [DateTimeISO!]
-}
-
-input NestedEnumTranscriptStatusFilter {
-  equals: TranscriptStatus
-  in: [TranscriptStatus!]
-  not: NestedEnumTranscriptStatusFilter
-  notIn: [TranscriptStatus!]
-}
-
-input NestedFloatNullableFilter {
-  equals: Float
-  gt: Float
-  gte: Float
-  in: [Float!]
-  isSet: Boolean
-  lt: Float
-  lte: Float
-  not: NestedFloatNullableFilter
-  notIn: [Float!]
-}
-
-input NestedStringFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  lt: String
-  lte: String
-  not: NestedStringFilter
-  notIn: [String!]
-  startsWith: String
-}
-
-input NestedStringNullableFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  isSet: Boolean
-  lt: String
-  lte: String
-  not: NestedStringNullableFilter
-  notIn: [String!]
-  startsWith: String
+  deleteConnector(connectorId: String!): Boolean! @authorized
+  deleteTranscript(transcriptId: String!): Boolean! @authorized
+  deleteUser: Boolean! @authorized
+  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
+  updateDefaultDatabase(connectorType: NoteConnectorType!, newDefaultDatabaseId: String!): Boolean! @authorized
+  updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
@@ -136,52 +50,15 @@ enum NoteConnectorType {
 }
 
 type Query {
-  connectors: [ConnectorOutput!]!
-  getConnector(connectorType: NoteConnectorType!): ConnectorOutput!
-  getTranscript(id: String!): Transcript!
-  transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount!
-  transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount!
-  user: User!
-}
-
-enum QueryMode {
-  default
-  insensitive
-}
-
-input StringFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  lt: String
-  lte: String
-  mode: QueryMode
-  not: NestedStringFilter
-  notIn: [String!]
-  startsWith: String
-}
-
-input StringNullableFilter {
-  contains: String
-  endsWith: String
-  equals: String
-  gt: String
-  gte: String
-  in: [String!]
-  isSet: Boolean
-  lt: String
-  lte: String
-  mode: QueryMode
-  not: NestedStringNullableFilter
-  notIn: [String!]
-  startsWith: String
+  connectors: [ConnectorOutput!]! @authorized
+  getConnector(connectorType: NoteConnectorType!): ConnectorOutput! @authorized
+  getTranscript(id: String!): Transcript! @authorized
+  transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount! @authorized
+  transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount! @authorized
+  user: User! @authorized
 }
 
 type Transcript {
-  _count: TranscriptCount
   createdAt: DateTimeISO!
   durationInSeconds: Float
   exporter: [TranscriptExporter!]!
@@ -194,31 +71,10 @@ type Transcript {
   userId: String!
 }
 
-type TranscriptCount {
-  transcription(where: TranscriptionSegmentWhereInput): Int!
-}
-
 type TranscriptExporter {
   connectorType: NoteConnectorType!
   databaseId: String!
   noteId: String!
-}
-
-input TranscriptExporterObjectEqualityInput {
-  connectorType: NoteConnectorType!
-  databaseId: String!
-  noteId: String!
-}
-
-input TranscriptListRelationFilter {
-  every: TranscriptWhereInput
-  none: TranscriptWhereInput
-  some: TranscriptWhereInput
-}
-
-input TranscriptRelationFilter {
-  is: TranscriptWhereInput
-  isNot: TranscriptWhereInput
 }
 
 type TranscriptSegmentTotalCount {
@@ -237,24 +93,6 @@ type TranscriptTotalCount {
   transcripts: [Transcript!]!
 }
 
-input TranscriptWhereInput {
-  AND: [TranscriptWhereInput!]
-  NOT: [TranscriptWhereInput!]
-  OR: [TranscriptWhereInput!]
-  createdAt: DateTimeFilter
-  durationInSeconds: FloatNullableFilter
-  exporter: [TranscriptExporterObjectEqualityInput!]
-  files: [AudioFileObjectEqualityInput!]
-  id: StringFilter
-  language: StringNullableFilter
-  status: EnumTranscriptStatusFilter
-  summary: StringNullableFilter
-  title: StringNullableFilter
-  transcription: TranscriptionSegmentListRelationFilter
-  user: UserNullableRelationFilter
-  userId: StringFilter
-}
-
 type TranscriptionSegment {
   createdAt: DateTimeISO!
   fileName: String!
@@ -263,50 +101,10 @@ type TranscriptionSegment {
   transcriptId: String!
 }
 
-input TranscriptionSegmentListRelationFilter {
-  every: TranscriptionSegmentWhereInput
-  none: TranscriptionSegmentWhereInput
-  some: TranscriptionSegmentWhereInput
-}
-
-input TranscriptionSegmentWhereInput {
-  AND: [TranscriptionSegmentWhereInput!]
-  NOT: [TranscriptionSegmentWhereInput!]
-  OR: [TranscriptionSegmentWhereInput!]
-  createdAt: DateTimeFilter
-  fileName: StringFilter
-  id: StringFilter
-  text: StringFilter
-  transcript: TranscriptRelationFilter
-  transcriptId: StringFilter
-}
-
 type User {
-  _count: UserCount
   createdAt: DateTimeISO!
   email: String!
   firstName: String!
   id: String!
   lastName: String!
-}
-
-type UserCount {
-  transcripts(where: TranscriptWhereInput): Int!
-}
-
-input UserNullableRelationFilter {
-  is: UserWhereInput
-  isNot: UserWhereInput
-}
-
-input UserWhereInput {
-  AND: [UserWhereInput!]
-  NOT: [UserWhereInput!]
-  OR: [UserWhereInput!]
-  createdAt: DateTimeFilter
-  email: StringFilter
-  firstName: StringFilter
-  id: StringFilter
-  lastName: StringFilter
-  transcripts: TranscriptListRelationFilter
 }
