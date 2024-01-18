@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"time"
 )
 
 type AudioFile struct {
@@ -42,7 +43,7 @@ type Query struct {
 }
 
 type Transcript struct {
-	CreatedAt         string                `json:"createdAt" bson:"createdAt"`
+	CreatedAt         time.Time             `json:"createdAt" bson:"createdAt"`
 	DurationInSeconds *float64              `json:"durationInSeconds,omitempty" bson:"durationInSeconds"`
 	Exporter          []*TranscriptExporter `json:"exporter" bson:"exporter"`
 	Files             []*AudioFile          `json:"files" bson:"files"`
@@ -61,29 +62,29 @@ type TranscriptExporter struct {
 }
 
 type TranscriptSegmentTotalCount struct {
-	Total              float64                 `json:"total" bson:"total"`
+	Total              int                     `json:"total" bson:"total"`
 	TranscriptSegments []*TranscriptionSegment `json:"transcriptSegments" bson:"transcriptSegments"`
 }
 
 type TranscriptTotalCount struct {
-	Total       float64       `json:"total" bson:"total"`
+	Total       int           `json:"total" bson:"total"`
 	Transcripts []*Transcript `json:"transcripts" bson:"transcripts"`
 }
 
 type TranscriptionSegment struct {
-	CreatedAt    string `json:"createdAt" bson:"createdAt"`
-	FileName     string `json:"fileName" bson:"fileName"`
-	ID           string `json:"id" bson:"_id"`
-	Text         string `json:"text" bson:"text"`
-	TranscriptID string `json:"transcriptId" bson:"transcriptId"`
+	CreatedAt    time.Time `json:"createdAt" bson:"createdAt"`
+	FileName     string    `json:"fileName" bson:"fileName"`
+	ID           string    `json:"id" bson:"_id"`
+	Text         string    `json:"text" bson:"text"`
+	TranscriptID string    `json:"transcriptId" bson:"transcriptId"`
 }
 
 type User struct {
-	CreatedAt string `json:"createdAt" bson:"createdAt"`
-	Email     string `json:"email" bson:"email"`
-	FirstName string `json:"firstName" bson:"firstName"`
-	ID        string `json:"id" bson:"_id"`
-	LastName  string `json:"lastName" bson:"lastName"`
+	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
+	Email     string    `json:"email" bson:"email"`
+	FirstName string    `json:"firstName" bson:"firstName"`
+	ID        string    `json:"id" bson:"_id"`
+	LastName  string    `json:"lastName" bson:"lastName"`
 }
 
 type NoteConnectorType string

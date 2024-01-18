@@ -1,6 +1,9 @@
 package client
 
-import "os"
+import (
+	"context"
+	"os"
+)
 import "github.com/clerkinc/clerk-sdk-go/clerk"
 
 var AuthClient clerk.Client
@@ -11,4 +14,9 @@ func init() {
 	if err != nil {
 		// handle error
 	}
+}
+
+func GetUserIdFromContext(ctx context.Context) string {
+	session, _ := clerk.SessionFromContext(ctx)
+	return session.Claims.Subject
 }

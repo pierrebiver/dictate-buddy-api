@@ -2,40 +2,47 @@ package my_graphql
 
 import (
 	"context"
+	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository/database"
 )
 
-// CreateTranscript is the resolver for the createTranscript field.
+var transcriptRepository = database.NewTranscriptRepository()
+var transcriptSegmentRepository = database.NewTranscriptSegmentRepository()
+
 func (r *mutationResolver) CreateTranscript(ctx context.Context) (*model.Transcript, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+
+	return transcriptRepository.Create(userId)
 }
 
-// DeleteTranscript is the resolver for the deleteTranscript field.
 func (r *mutationResolver) DeleteTranscript(ctx context.Context, transcriptID string) (bool, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+
+	err := transcriptRepository.Delete(userId, transcriptID)
+	return true, err
 }
 
-// TriggerTranscription is the resolver for the triggerTranscription field.
 func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error) {
 	panic("not implemented")
 }
 
-// UpdateTranscriptTitle is the resolver for the updateTranscriptTitle field.
 func (r *mutationResolver) UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	err := transcriptRepository.UpdateTitle(title, userId, transcriptionID)
+	return true, err
 }
 
-// GetTranscript is the resolver for the getTranscript field.
 func (r *queryResolver) GetTranscript(ctx context.Context, id string) (*model.Transcript, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	return transcriptRepository.Get(id, userId)
 }
 
-// TranscriptSegments is the resolver for the transcriptSegments field.
 func (r *queryResolver) TranscriptSegments(ctx context.Context, skip int, take int, transcriptID string) (*model.TranscriptSegmentTotalCount, error) {
-	panic("not implemented")
+	return transcriptSegmentRepository.GetMany(skip, take, transcriptID)
 }
 
-// Transcripts is the resolver for the transcripts field.
 func (r *queryResolver) Transcripts(ctx context.Context, filter *string, skip int, take int) (*model.TranscriptTotalCount, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	return transcriptRepository.GetMany(skip, take, &userId, filter)
 }

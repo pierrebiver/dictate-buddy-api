@@ -2,20 +2,25 @@ package my_graphql
 
 import (
 	"context"
+	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository/database"
 )
 
-// CreateUser is the resolver for the createUser field.
+var userRepository = database.NewUserRepository()
+
 func (r *mutationResolver) CreateUser(ctx context.Context, email string, firstName string, lastName string, userID string) (bool, error) {
-	panic("not implemented")
+	err := userRepository.Create(email, lastName, firstName, userID)
+	return true, err
 }
 
-// DeleteUser is the resolver for the deleteUser field.
 func (r *mutationResolver) DeleteUser(ctx context.Context) (bool, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	err := userRepository.Delete(userId)
+	return true, err
 }
 
-// User is the resolver for the user field.
 func (r *queryResolver) User(ctx context.Context) (*model.User, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	return userRepository.Get(userId)
 }

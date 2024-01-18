@@ -1,0 +1,128 @@
+package database
+
+import (
+	"context"
+	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository"
+	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
+	"time"
+)
+
+type TranscriptMongoRepository struct {
+	Database       *mongo.Database
+	CollectionName string
+}
+
+func NewTranscriptRepository() repository.TranscriptRepository {
+	return TranscriptMongoRepository{
+		Database:       GetDatabase(),
+		CollectionName: "Transcript",
+	}
+}
+
+func (t TranscriptMongoRepository) AddFileUrl(id, url string, durationInSeconds int) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	pushNewUrl := bson.E{Key: "$push", Value: bson.D{
+		{"files", model.AudioFile{
+			Transcribed: false,
+			URL:         url,
+		}},
+	}}
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": id}, bson.D{
+		pushNewUrl,
+		bson.E{Key: "$set", Value: bson.M{"durationInSeconds": durationInSeconds}},
+	})
+	return err
+}
+
+func (t TranscriptMongoRepository) UpdateStatus(status model.TranscriptStatus, userId, id string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": id, "userId": userId}, bson.M{"$set": bson.M{"status": status}})
+	return err
+}
+
+func (t TranscriptMongoRepository) Create(userId string) (*model.Transcript, error) {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+	db := t.Database
+
+	id := uuid.Must(uuid.NewRandom()).String()
+
+	transcript := model.Transcript{
+		CreatedAt: time.Time{},
+		ID:        id,
+		Status:    model.TranscriptStatusCreated,
+		UserID:    userId,
+	}
+	_, err := db.Collection(t.CollectionName).InsertOne(ctx, transcript)
+	return &transcript, err
+}
+
+func (t TranscriptMongoRepository) Get(id, userId string) (*model.Transcript, error) {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+	db := t.Database
+
+	var transcript model.Transcript
+	err := db.Collection(t.CollectionName).FindOne(ctx, bson.M{"_id": id, "userId": userId}).Decode(&transcript)
+	if err != nil {
+		return nil, err
+	}
+
+	return &transcript, nil
+}
+
+func (t TranscriptMongoRepository) Delete(id, userId string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	_, err := t.Database.Collection(t.CollectionName).DeleteOne(ctx, bson.M{"_id": id, "userId": userId})
+	return err
+}
+
+func (t TranscriptMongoRepository) GetMany(skip, take int, userId, filter *string) (*model.TranscriptTotalCount, error) {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	filters := bson.M{"userId": userId}
+	if filter != nil {
+		filters["title"] = bson.M{
+			"$regex":   filter,
+			"$options": "i",
+		}
+	}
+	var transcriptWithTotal model.TranscriptTotalCount
+	pipeline := pipeline(filters, skip, take)
+	cursor, err := t.Database.Collection(t.CollectionName).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+
+	defer cursor.Close(ctx)
+	if cursor.Next(ctx) {
+		err = cursor.Decode(&transcriptWithTotal)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return &transcriptWithTotal, nil
+}
+
+func pipeline(filter interface{}, skip, take int) interface{} {
+	return bson.A{
+		bson.M{"$sort": bson.M{"createdAt": -1}},
+		bson.M{"$match": filter},
+		bson.M{"$facet": bson.M{
+			"transcripts": bson.A{bson.M{"$skip": skip}, bson.M{"$limit": take}},
+			"total":       bson.A{bson.M{"$count": "count"}},
+		}},
+	}
+}
+
+func (t TranscriptMongoRepository) UpdateTitle(title, userId, id string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": id, "userId": userId}, bson.M{"$set": bson.M{"title": title}})
+	return err
+}

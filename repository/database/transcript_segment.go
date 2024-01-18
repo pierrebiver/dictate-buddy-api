@@ -1,0 +1,55 @@
+package database
+
+import (
+	"context"
+	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
+	"time"
+)
+
+type TranscriptSegmentMongoRepository struct {
+	Database       *mongo.Database
+	CollectionName string
+}
+
+func NewTranscriptSegmentRepository() repository.TranscriptSegmentRepository {
+	return TranscriptSegmentMongoRepository{
+		Database:       GetDatabase(),
+		CollectionName: "TranscriptionSegment",
+	}
+}
+
+func (t TranscriptSegmentMongoRepository) GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error) {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	filters := bson.M{"transcriptId": transcriptId}
+	var transcriptSegmentWithTotal model.TranscriptSegmentTotalCount
+	pipeline := pipelineTranscriptSegment(filters, skip, take)
+	cursor, err := t.Database.Collection(t.CollectionName).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+
+	defer cursor.Close(ctx)
+	if cursor.Next(ctx) {
+		err = cursor.Decode(&transcriptSegmentWithTotal)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return &transcriptSegmentWithTotal, nil
+}
+
+func pipelineTranscriptSegment(filter interface{}, skip, take int) interface{} {
+	return bson.A{
+		bson.M{"$sort": bson.M{"createdAt": -1}},
+		bson.M{"$match": filter},
+		bson.M{"$facet": bson.M{
+			"transcriptSegments": bson.A{bson.M{"$skip": skip}, bson.M{"$limit": take}},
+			"total":              bson.A{bson.M{"$count": "count"}},
+		}},
+	}
+}
