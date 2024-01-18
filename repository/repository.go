@@ -1,6 +1,9 @@
 package repository
 
-import "dictate-buddy-api/model"
+import (
+	"dictate-buddy-api/model"
+	"dictate-buddy-api/types"
+)
 
 type ConnectorRepository interface {
 }
@@ -26,4 +29,5 @@ type TranscriptSegmentRepository interface {
 }
 
 type NotionConnector interface {
+	Upsert(response types.NotionTokenResponse) error
 }

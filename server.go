@@ -3,6 +3,7 @@ package main
 import (
 	auth "dictate-buddy-api/client"
 	graph "dictate-buddy-api/delivery/my-graphql"
+	"dictate-buddy-api/delivery/rest"
 	"dictate-buddy-api/directive"
 	"fmt"
 	"github.com/99designs/gqlgen/graphql/handler"
@@ -34,7 +35,8 @@ func main() {
 
 	r.Handle("/", playground.Handler("GraphQL playground", "/query"))
 	r.Handle("/query", graphQLHandler)
-
+	r.HandleFunc("/audio-upload", rest.UploadAudio)
+	r.HandleFunc("/notion-oauth-callback", rest.NotionOauthCallback)
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%s", port),
 		// Good practice to set timeouts to avoid Slowloris attacks.
@@ -44,6 +46,6 @@ func main() {
 		Handler:      r,
 	}
 
-	log.Printf("Up and running with Air")
+	log.Printf("Up and running ")
 	log.Fatal(srv.ListenAndServe())
 }

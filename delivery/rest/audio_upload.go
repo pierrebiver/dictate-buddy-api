@@ -8,7 +8,7 @@ import (
 	"strconv"
 )
 
-func uploadAudio(w http.ResponseWriter, r *http.Request) {
+func UploadAudio(w http.ResponseWriter, r *http.Request) {
 	duration, _ := strconv.Atoi(r.URL.Query().Get("durationInSeconds"))
 	transcriptionId := r.URL.Query().Get("transcriptionId")
 
