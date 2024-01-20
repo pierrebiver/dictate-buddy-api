@@ -53,3 +53,10 @@ func pipelineTranscriptSegment(filter interface{}, skip, take int) interface{} {
 		}},
 	}
 }
+
+func (t TranscriptSegmentMongoRepository) Count(id string) int64 {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	count, _ := t.Database.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"transcriptId": id})
+	return count
+}

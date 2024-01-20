@@ -24,7 +24,17 @@ func (r *mutationResolver) DeleteTranscript(ctx context.Context, transcriptID st
 }
 
 func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	transcript, _ := transcriptRepository.Get(transcriptID, userId)
+	if err := c.PublishTranscriptMessage(*transcript, connectors); err != nil {
+		return false, err
+	}
+
+	if err := transcriptRepository.UpdateStatus(model.TranscriptStatusInProgress, userId, transcript.ID); err != nil {
+		return false, err
+	}
+
+	return true, nil
 }
 
 func (r *mutationResolver) UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error) {

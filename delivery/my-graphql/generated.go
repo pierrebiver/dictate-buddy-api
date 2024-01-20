@@ -68,7 +68,7 @@ type ComplexityRoot struct {
 	Mutation struct {
 		CreateTranscript      func(childComplexity int) int
 		CreateUser            func(childComplexity int, email string, firstName string, lastName string, userID string) int
-		DeleteConnector       func(childComplexity int, connectorID string) int
+		DeleteConnector       func(childComplexity int, connectorType model.NoteConnectorType) int
 		DeleteTranscript      func(childComplexity int, transcriptID string) int
 		DeleteUser            func(childComplexity int) int
 		TriggerTranscription  func(childComplexity int, connectors []*model.ConnectorInput, transcriptID string) int
@@ -134,7 +134,7 @@ type ComplexityRoot struct {
 type MutationResolver interface {
 	CreateTranscript(ctx context.Context) (*model.Transcript, error)
 	CreateUser(ctx context.Context, email string, firstName string, lastName string, userID string) (bool, error)
-	DeleteConnector(ctx context.Context, connectorID string) (bool, error)
+	DeleteConnector(ctx context.Context, connectorType model.NoteConnectorType) (bool, error)
 	DeleteTranscript(ctx context.Context, transcriptID string) (bool, error)
 	DeleteUser(ctx context.Context) (bool, error)
 	TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error)
@@ -254,7 +254,7 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 			return 0, false
 		}
 
-		return e.complexity.Mutation.DeleteConnector(childComplexity, args["connectorId"].(string)), true
+		return e.complexity.Mutation.DeleteConnector(childComplexity, args["connectorType"].(model.NoteConnectorType)), true
 
 	case "Mutation.deleteTranscript":
 		if e.complexity.Mutation.DeleteTranscript == nil {
@@ -706,7 +706,7 @@ type DatabaseType {
 type Mutation {
   createTranscript: Transcript! @authorized
   createUser(email: String!, firstName: String!, lastName: String!, userId: String!): Boolean!
-  deleteConnector(connectorId: String!): Boolean! @authorized
+  deleteConnector(connectorType: NoteConnectorType!): Boolean! @authorized
   deleteTranscript(transcriptId: String!): Boolean! @authorized
   deleteUser: Boolean! @authorized
   triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
@@ -831,15 +831,15 @@ func (ec *executionContext) field_Mutation_createUser_args(ctx context.Context, 
 func (ec *executionContext) field_Mutation_deleteConnector_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
 	var err error
 	args := map[string]interface{}{}
-	var arg0 string
-	if tmp, ok := rawArgs["connectorId"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connectorId"))
-		arg0, err = ec.unmarshalNString2string(ctx, tmp)
+	var arg0 model.NoteConnectorType
+	if tmp, ok := rawArgs["connectorType"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connectorType"))
+		arg0, err = ec.unmarshalNNoteConnectorType2dictateᚑbuddyᚑapiᚋmodelᚐNoteConnectorType(ctx, tmp)
 		if err != nil {
 			return nil, err
 		}
 	}
-	args["connectorId"] = arg0
+	args["connectorType"] = arg0
 	return args, nil
 }
 
@@ -1584,7 +1584,7 @@ func (ec *executionContext) _Mutation_deleteConnector(ctx context.Context, field
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		directive0 := func(rctx context.Context) (interface{}, error) {
 			ctx = rctx // use context from middleware stack in children
-			return ec.resolvers.Mutation().DeleteConnector(rctx, fc.Args["connectorId"].(string))
+			return ec.resolvers.Mutation().DeleteConnector(rctx, fc.Args["connectorType"].(model.NoteConnectorType))
 		}
 		directive1 := func(ctx context.Context) (interface{}, error) {
 			if ec.directives.Authorized == nil {

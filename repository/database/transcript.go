@@ -22,6 +22,16 @@ func NewTranscriptRepository() repository.TranscriptRepository {
 	}
 }
 
+func (t TranscriptMongoRepository) UpdateNoteExporter(id string, exporter model.TranscriptExporter) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	pushNewExporter := bson.E{Key: "$push", Value: bson.D{
+		{"exporter", exporter},
+	}}
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": id}, pushNewExporter)
+	return err
+}
+
 func (t TranscriptMongoRepository) AddFileUrl(id, url string, durationInSeconds int) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 

@@ -2,7 +2,6 @@ package repository
 
 import (
 	"dictate-buddy-api/model"
-	"dictate-buddy-api/types"
 )
 
 type ConnectorRepository interface {
@@ -22,12 +21,17 @@ type TranscriptRepository interface {
 	UpdateTitle(title, userId, id string) error
 	AddFileUrl(id, url string, durationInSeconds int) error
 	UpdateStatus(status model.TranscriptStatus, userId, id string) error
+	UpdateNoteExporter(id string, exporter model.TranscriptExporter) error
 }
 
 type TranscriptSegmentRepository interface {
 	GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error)
+	Count(id string) int64
 }
 
 type NotionConnector interface {
-	Upsert(response types.NotionTokenResponse) error
+	Upsert(response model.NotionConnector) error
+	UpdateDefaultDb(userId, newDefaultDb string) error
+	Get(userId string) (*model.NotionConnector, error)
+	Delete(id, userId string) error
 }

@@ -2,8 +2,8 @@ package rest
 
 import (
 	"bytes"
+	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
-	"dictate-buddy-api/types"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -30,7 +30,7 @@ func NotionOauthCallback(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Your Notion account has been successfully connected. You can close this window"))
 }
 
-func fetchNotionToken(code, userId string) (types.NotionTokenResponse, error) {
+func fetchNotionToken(code, userId string) (model.NotionConnector, error) {
 	clientId := os.Getenv("NOTION_CLIENT_ID")
 	clientSecret := os.Getenv("NOTION_CLIENT_SECRET")
 	redirectUri := os.Getenv("CONNECTOR_REDIRECT_URI")
@@ -46,7 +46,7 @@ func fetchNotionToken(code, userId string) (types.NotionTokenResponse, error) {
 
 	req, err := http.NewRequest("POST", "https://api.notion.com/v1/oauth/token", payloadBuf)
 	if err != nil {
-		return types.NotionTokenResponse{}, err
+		return model.NotionConnector{}, err
 	}
 
 	req.Header.Add("Content-Type", "application/json")
@@ -56,14 +56,14 @@ func fetchNotionToken(code, userId string) (types.NotionTokenResponse, error) {
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
-		return types.NotionTokenResponse{}, err
+		return model.NotionConnector{}, err
 	}
 	defer resp.Body.Close()
 
-	var tokenResponse types.NotionTokenResponse
+	var tokenResponse model.NotionConnector
 	err = json.NewDecoder(resp.Body).Decode(&tokenResponse)
 	if err != nil {
-		return types.NotionTokenResponse{}, err
+		return model.NotionConnector{}, err
 	}
 	tokenResponse.UserId = userId
 

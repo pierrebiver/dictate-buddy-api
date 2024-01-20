@@ -35,7 +35,7 @@ type DatabaseType {
 type Mutation {
   createTranscript: Transcript! @authorized
   createUser(email: String!, firstName: String!, lastName: String!, userId: String!): Boolean!
-  deleteConnector(connectorId: String!): Boolean! @authorized
+  deleteConnector(connectorType: NoteConnectorType!): Boolean! @authorized
   deleteTranscript(transcriptId: String!): Boolean! @authorized
   deleteUser: Boolean! @authorized
   triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized

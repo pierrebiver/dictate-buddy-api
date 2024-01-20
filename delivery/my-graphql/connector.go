@@ -2,25 +2,45 @@ package my_graphql
 
 import (
 	"context"
+	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository/connector"
 )
 
-// DeleteConnector is the resolver for the deleteConnector field.
-func (r *mutationResolver) DeleteConnector(ctx context.Context, connectorID string) (bool, error) {
-	panic("not implemented")
+func (r *mutationResolver) DeleteConnector(ctx context.Context, connectorType model.NoteConnectorType) (bool, error) {
+	userId := c.GetUserIdFromContext(ctx)
+	err := connector.GetNoteConnector(connectorType, userId).DeleteConnector()
+	return true, err
 }
 
-// UpdateDefaultDatabase is the resolver for the updateDefaultDatabase field.
 func (r *mutationResolver) UpdateDefaultDatabase(ctx context.Context, connectorType model.NoteConnectorType, newDefaultDatabaseID string) (bool, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	err := connector.GetNoteConnector(connectorType, userId).UpdateDefaultDatabase(newDefaultDatabaseID)
+	return true, err
 }
 
-// Connectors is the resolver for the connectors field.
 func (r *queryResolver) Connectors(ctx context.Context) ([]*model.ConnectorOutput, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	connectors := connector.GetAllConnectors(userId)
+	var connectorsOutput []*model.ConnectorOutput
+	for _, noteConnector := range connectors {
+		connectorsOutput = append(connectorsOutput, createConnectorOutput(noteConnector))
+	}
+	return connectorsOutput, nil
 }
 
-// GetConnector is the resolver for the getConnector field.
 func (r *queryResolver) GetConnector(ctx context.Context, connectorType model.NoteConnectorType) (*model.ConnectorOutput, error) {
-	panic("not implemented")
+	userId := c.GetUserIdFromContext(ctx)
+	noteConnector := connector.GetNoteConnector(connectorType, userId)
+	return createConnectorOutput(noteConnector), nil
+}
+
+func createConnectorOutput(noteConnector connector.NoteConnector) *model.ConnectorOutput {
+	dblist, _ := noteConnector.DatabaseList()
+	return &model.ConnectorOutput{
+		DatabaseList:    dblist,
+		DefaultDatabase: noteConnector.DefaultDatabase(),
+		ID:              noteConnector.ConnectorID(),
+		Type:            noteConnector.Type(),
+	}
 }
