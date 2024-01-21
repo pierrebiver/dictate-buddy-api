@@ -20,13 +20,16 @@ type TranscriptRepository interface {
 	GetMany(skip, take int, userId, filter *string) (*model.TranscriptTotalCount, error)
 	UpdateTitle(title, userId, id string) error
 	AddFileUrl(id, url string, durationInSeconds int) error
+	UpdateFileStatusTranscribed(id, fileName string) error
 	UpdateStatus(status model.TranscriptStatus, userId, id string) error
 	UpdateNoteExporter(id string, exporter model.TranscriptExporter) error
 }
 
 type TranscriptSegmentRepository interface {
+	Create(input model.TranscriptionSegment) error
 	GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error)
-	Count(id string) int64
+	Count(transcriptId string) int64
+	Exist(fileName string) bool
 }
 
 type NotionConnector interface {

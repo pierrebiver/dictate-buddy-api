@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 	"time"
 )
 
@@ -20,6 +21,26 @@ func NewTranscriptRepository() repository.TranscriptRepository {
 		Database:       GetDatabase(),
 		CollectionName: "Transcript",
 	}
+}
+
+func (t TranscriptMongoRepository) UpdateFileStatusTranscribed(id, fileName string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	filter := bson.M{"_id": id}
+	update := bson.M{
+		"$set": bson.M{
+			"files.$[elem].transcribed": true,
+		},
+	}
+	arrayFilters := options.ArrayFilters{
+		Filters: []interface{}{
+			bson.M{"elem.url": fileName},
+		},
+	}
+	updateOptions := options.Update().SetArrayFilters(arrayFilters)
+
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, filter, update, updateOptions)
+	return err
 }
 
 func (t TranscriptMongoRepository) UpdateNoteExporter(id string, exporter model.TranscriptExporter) error {

@@ -21,6 +21,34 @@ func NewTranscriptSegmentRepository() repository.TranscriptSegmentRepository {
 	}
 }
 
+func (t TranscriptSegmentMongoRepository) Exist(fileName string) bool {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+	db := t.Database
+
+	result, _ := db.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"fileName": fileName})
+	return result == 1
+}
+
+func (t TranscriptSegmentMongoRepository) Get(fileName string) (*model.TranscriptionSegment, error) {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+	db := t.Database
+
+	var transcriptSegment model.TranscriptionSegment
+	err := db.Collection(t.CollectionName).FindOne(ctx, bson.M{"fileName": fileName}).Decode(&transcriptSegment)
+	if err != nil {
+		return nil, err
+	}
+
+	return &transcriptSegment, nil
+}
+
+func (t TranscriptSegmentMongoRepository) Create(input model.TranscriptionSegment) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	_, err := t.Database.Collection(t.CollectionName).InsertOne(ctx, input)
+	return err
+}
+
 func (t TranscriptSegmentMongoRepository) GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
@@ -54,9 +82,9 @@ func pipelineTranscriptSegment(filter interface{}, skip, take int) interface{} {
 	}
 }
 
-func (t TranscriptSegmentMongoRepository) Count(id string) int64 {
+func (t TranscriptSegmentMongoRepository) Count(transcriptId string) int64 {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	count, _ := t.Database.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"transcriptId": id})
+	count, _ := t.Database.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"transcriptId": transcriptId})
 	return count
 }

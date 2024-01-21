@@ -7,7 +7,7 @@ import (
 	"dictate-buddy-api/repository/connector"
 )
 
-func (r *mutationResolver) DeleteConnector(ctx context.Context, connectorType model.NoteConnectorType) (bool, error) {
+func (r *mutationResolver) DeleteConnector(ctx context.Context, connectorID string, connectorType model.NoteConnectorType) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
 	err := connector.GetNoteConnector(connectorType, userId).DeleteConnector()
 	return true, err

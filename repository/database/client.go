@@ -34,17 +34,10 @@ func GetClient() *mongo.Client {
 	return client
 }
 
-func Close(client *mongo.Client, cursor *mongo.Cursor) {
+func Close() {
 	var ctx, _ = context.WithTimeout(context.Background(), 5*time.Second)
 
-	var err error
-	if cursor != nil { //cursor is optional
-		err = cursor.Close(ctx)
-		if err != nil {
-			//helper.LogError(err)
-		}
-	}
-	err = client.Disconnect(ctx)
+	err := client.Disconnect(ctx)
 	if err != nil {
 		//helper.LogError(err)
 	}

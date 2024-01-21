@@ -1,0 +1,67 @@
+package worker
+
+import (
+	c "dictate-buddy-api/client"
+	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository/database"
+	"github.com/google/uuid"
+	"log"
+	"time"
+)
+
+func ProcessTranscription(message model.TranscriptionMessage) error {
+	for _, fileName := range message.FileNames {
+		if err := process(message.TranscriptionID, fileName); err != nil {
+			log.Printf("Error processing file %s: %v", fileName, err)
+			return err
+		}
+	}
+
+	if err := updateTranscriptMeta(message.TranscriptionID, message.UserID); err != nil {
+		return err
+	}
+	return nil
+}
+
+func process(transcriptId, fileName string) error {
+	transcriptSegmentRepository := database.NewTranscriptSegmentRepository()
+	if exist := transcriptSegmentRepository.Exist(fileName); exist == true {
+		return nil
+	}
+
+	var err error
+	text := c.Transcribe(c.GetAudioTranscriptBucketFileURI(fileName))
+
+	if err = database.NewTranscriptRepository().UpdateFileStatusTranscribed(transcriptId, fileName); err != nil {
+		return err
+	}
+	newSegment := model.TranscriptionSegment{
+		CreatedAt:    time.Now(),
+		FileName:     fileName,
+		ID:           uuid.Must(uuid.NewRandom()).String(),
+		Text:         text,
+		TranscriptID: transcriptId,
+	}
+	if err = transcriptSegmentRepository.Create(newSegment); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func updateTranscriptMeta(transcriptId, userId string) error {
+	var segment model.TranscriptionSegment
+	var title string
+	result, err := database.NewTranscriptSegmentRepository().GetMany(0, 1, transcriptId)
+	if err != nil {
+		return err
+	}
+
+	segment = *result.TranscriptSegments[0]
+	title = c.GenerateTitle(segment.Text)
+	transcriptRepository := database.NewTranscriptRepository()
+	transcriptRepository.UpdateTitle(title, userId, transcriptId)
+	transcriptRepository.UpdateStatus(model.TranscriptStatusDone, userId, transcriptId)
+
+	return nil
+}
