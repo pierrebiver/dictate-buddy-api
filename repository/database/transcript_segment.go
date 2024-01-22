@@ -52,7 +52,7 @@ func (t TranscriptSegmentMongoRepository) Create(input model.TranscriptionSegmen
 func (t TranscriptSegmentMongoRepository) GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filters := bson.M{"transcriptId": transcriptId}
+	filters := bson.M{"transcriptId": IDToObjectID(transcriptId)}
 	var transcriptSegmentWithTotal model.TranscriptSegmentTotalCount
 	pipeline := pipelineTranscriptSegment(filters, skip, take)
 	cursor, err := t.Database.Collection(t.CollectionName).Aggregate(ctx, pipeline)
@@ -79,12 +79,19 @@ func pipelineTranscriptSegment(filter interface{}, skip, take int) interface{} {
 			"transcriptSegments": bson.A{bson.M{"$skip": skip}, bson.M{"$limit": take}},
 			"total":              bson.A{bson.M{"$count": "count"}},
 		}},
+		bson.M{"$unwind": "$total"},
+		bson.M{"$replaceRoot": bson.M{
+			"newRoot": bson.M{
+				"transcriptSegments": "$transcriptSegments",
+				"total":              bson.M{"$ifNull": bson.A{"$total.count", 0}},
+			},
+		}},
 	}
 }
 
 func (t TranscriptSegmentMongoRepository) Count(transcriptId string) int64 {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	count, _ := t.Database.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"transcriptId": transcriptId})
+	count, _ := t.Database.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"transcriptId": IDToObjectID(transcriptId)})
 	return count
 }

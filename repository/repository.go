@@ -2,6 +2,7 @@ package repository
 
 import (
 	"dictate-buddy-api/model"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type ConnectorRepository interface {
@@ -21,7 +22,7 @@ type TranscriptRepository interface {
 	UpdateTitle(title, userId, id string) error
 	AddFileUrl(id, url string, durationInSeconds int) error
 	UpdateFileStatusTranscribed(id, fileName string) error
-	UpdateStatus(status model.TranscriptStatus, userId, id string) error
+	UpdateStatus(status model.TranscriptStatus, userId string, id primitive.ObjectID) error
 	UpdateNoteExporter(id string, exporter model.TranscriptExporter) error
 }
 

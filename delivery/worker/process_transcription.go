@@ -4,7 +4,6 @@ import (
 	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
-	"github.com/google/uuid"
 	"log"
 	"time"
 )
@@ -38,7 +37,6 @@ func process(transcriptId, fileName string) error {
 	newSegment := model.TranscriptionSegment{
 		CreatedAt:    time.Now(),
 		FileName:     fileName,
-		ID:           uuid.Must(uuid.NewRandom()).String(),
 		Text:         text,
 		TranscriptID: transcriptId,
 	}

@@ -20,6 +20,8 @@ struct_tag: json
 # modelgen, the others will be allowed when binding to fields. Configure them to
 # your liking
 models:
+  ObjectID:
+    model: dictate-buddy-api/scalar.ObjectID
   ID:
     model:
       - github.com/99designs/gqlgen/graphql.ID

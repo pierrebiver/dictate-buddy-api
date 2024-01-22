@@ -9,6 +9,7 @@ import (
 	"dictate-buddy-api/repository/connector"
 	"dictate-buddy-api/repository/database"
 	"encoding/json"
+	_ "github.com/joho/godotenv/autoload"
 	"log"
 	"os"
 	"os/signal"

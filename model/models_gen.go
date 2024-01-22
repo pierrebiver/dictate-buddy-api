@@ -7,6 +7,8 @@ import (
 	"io"
 	"strconv"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type AudioFile struct {
@@ -47,12 +49,12 @@ type Transcript struct {
 	DurationInSeconds *float64              `json:"durationInSeconds,omitempty" bson:"durationInSeconds"`
 	Exporter          []*TranscriptExporter `json:"exporter" bson:"exporter"`
 	Files             []*AudioFile          `json:"files" bson:"files"`
-	ID                string                `json:"id" bson:"_id"`
+	ID                primitive.ObjectID    `json:"id" bson:"_id"`
 	Language          *string               `json:"language,omitempty" bson:"language"`
 	Status            TranscriptStatus      `json:"status" bson:"status"`
 	Summary           *string               `json:"summary,omitempty" bson:"summary"`
 	Title             *string               `json:"title,omitempty" bson:"title"`
-	UserID            string                `json:"userId" bson:"userId"`
+	UserID            primitive.ObjectID    `json:"userId" bson:"userId"`
 }
 
 type TranscriptExporter struct {
@@ -72,19 +74,19 @@ type TranscriptTotalCount struct {
 }
 
 type TranscriptionSegment struct {
-	CreatedAt    time.Time `json:"createdAt" bson:"createdAt"`
-	FileName     string    `json:"fileName" bson:"fileName"`
-	ID           string    `json:"id" bson:"_id"`
-	Text         string    `json:"text" bson:"text"`
-	TranscriptID string    `json:"transcriptId" bson:"transcriptId"`
+	CreatedAt    time.Time          `json:"createdAt" bson:"createdAt"`
+	FileName     string             `json:"fileName" bson:"fileName"`
+	ID           primitive.ObjectID `json:"id" bson:"_id"`
+	Text         string             `json:"text" bson:"text"`
+	TranscriptID primitive.ObjectID `json:"transcriptId" bson:"transcriptId"`
 }
 
 type User struct {
-	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
-	Email     string    `json:"email" bson:"email"`
-	FirstName string    `json:"firstName" bson:"firstName"`
-	ID        string    `json:"id" bson:"_id"`
-	LastName  string    `json:"lastName" bson:"lastName"`
+	CreatedAt time.Time          `json:"createdAt" bson:"createdAt"`
+	Email     string             `json:"email" bson:"email"`
+	FirstName string             `json:"firstName" bson:"firstName"`
+	ID        primitive.ObjectID `json:"id" bson:"_id"`
+	LastName  string             `json:"lastName" bson:"lastName"`
 }
 
 type NoteConnectorType string

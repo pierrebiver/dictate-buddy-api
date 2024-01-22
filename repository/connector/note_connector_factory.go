@@ -6,8 +6,8 @@ func GetNoteConnector(connectorType model.NoteConnectorType, userId string) Note
 	switch connectorType {
 	case model.NoteConnectorTypeNotion:
 		return NewNotionConnector(userId)
-	case model.NoteConnectorTypeEvernote:
-		return NewEvernoteConnector(userId)
+		//case model.NoteConnectorTypeEvernote:
+		//	return NewEvernoteConnector(userId)
 	}
 	panic("Connector type not implemented")
 }

@@ -2,6 +2,7 @@
 directive @authorized on FIELD_DEFINITION
 
 scalar Time
+scalar ObjectID
 
 
 type AudioFile {
@@ -62,12 +63,12 @@ type Transcript {
   durationInSeconds: Float
   exporter: [TranscriptExporter!]!
   files: [AudioFile!]!
-  id: String!
+  id: ObjectID!
   language: String
   status: TranscriptStatus!
   summary: String
   title: String
-  userId: String!
+  userId: ObjectID!
 }
 
 type TranscriptExporter {
@@ -95,15 +96,15 @@ type TranscriptTotalCount {
 type TranscriptionSegment {
   createdAt: Time!
   fileName: String!
-  id: String!
+  id: ObjectID!
   text: String!
-  transcriptId: String!
+  transcriptId: ObjectID!
 }
 
 type User {
   createdAt: Time!
   email: String!
   firstName: String!
-  id: String!
+  id: ObjectID!
   lastName: String!
 }

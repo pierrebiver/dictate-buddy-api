@@ -7,6 +7,7 @@ import (
 	"dictate-buddy-api/directive"
 	"fmt"
 	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/clerkinc/clerk-sdk-go/clerk"
 	"github.com/go-chi/chi/v5"
@@ -32,9 +33,12 @@ func main() {
 	config.Directives.Authorized = directive.IsAuthenticatedDirective
 
 	graphQLHandler := handler.NewDefaultServer(graph.NewExecutableSchema(config))
+	if os.Getenv("ENVIRONMENT") == "development" {
+		graphQLHandler.Use(extension.Introspection{})
+	}
 
-	r.Handle("/", playground.Handler("GraphQL playground", "/query"))
-	r.Handle("/query", graphQLHandler)
+	r.Handle("/", playground.Handler("GraphQL playground", "/graphql"))
+	r.Handle("/graphql", graphQLHandler)
 	r.HandleFunc("/audio-upload", rest.UploadAudio)
 	r.HandleFunc("/notion-oauth-callback", rest.NotionOauthCallback)
 	srv := &http.Server{

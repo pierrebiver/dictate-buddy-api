@@ -5,6 +5,8 @@ import (
 	"context"
 	"dictate-buddy-api/model"
 	"encoding/json"
+	"fmt"
+	_ "github.com/joho/godotenv/autoload"
 	"os"
 	"strconv"
 )
@@ -14,9 +16,13 @@ var TranscriptionSubscription *pubsub.Subscription
 var PubsubClient *pubsub.Client
 
 func init() {
-	PubsubClient, _ = pubsub.NewClient(context.Background(), os.Getenv("GOOGLE_CLOUD_PROJECT_ID"))
+	var err error
+	PubsubClient, err = pubsub.NewClient(context.Background(), os.Getenv("GOOGLE_CLOUD_PROJECT_ID"))
+	if err != nil {
+		fmt.Printf("pub sub new client: %w", err)
+	}
 	SpeechToProcessTopic = PubsubClient.Topic("speechToProcess")
-	TranscriptionSubscription = PubsubClient.Subscription("TranscriptionSubscription")
+	TranscriptionSubscription = PubsubClient.Subscription("transcriptionSubscription")
 	maxMessage, _ := strconv.Atoi(os.Getenv("MAX_MESSAGE_PUBSUB"))
 	TranscriptionSubscription.ReceiveSettings.MaxOutstandingMessages = maxMessage
 }
@@ -29,8 +35,8 @@ func PublishTranscriptMessage(transcript model.Transcript, connectors []*model.C
 
 	t := model.TranscriptionMessage{
 		FileNames:       fileUrls,
-		TranscriptionID: transcript.ID,
-		UserID:          transcript.UserID,
+		TranscriptionID: transcript.ID.Hex(),
+		UserID:          transcript.UserID.Hex(),
 		Connectors:      connectors,
 	}
 

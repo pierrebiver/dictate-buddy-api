@@ -25,14 +25,14 @@ func NewNotionConnectorRepository() repository.NotionConnector {
 func (n NotionConnectorMongoRepository) Delete(id, userId string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	_, err := n.Database.Collection(n.CollectionName).DeleteOne(ctx, bson.M{"_id": id, "userId": userId})
+	_, err := n.Database.Collection(n.CollectionName).DeleteOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": IDToObjectID(userId)})
 	return err
 }
 
 func (n NotionConnectorMongoRepository) Get(userId string) (*model.NotionConnector, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filter := bson.M{"userId": userId}
+	filter := bson.M{"userId": IDToObjectID(userId)}
 
 	var notionConnector model.NotionConnector
 	err := n.Database.Collection(n.CollectionName).FindOne(ctx, filter).Decode(&notionConnector)
@@ -60,7 +60,7 @@ func (n NotionConnectorMongoRepository) Upsert(response model.NotionConnector) e
 func (n NotionConnectorMongoRepository) UpdateDefaultDb(userId, newDefaultDb string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filter := bson.M{"userId": userId}
+	filter := bson.M{"userId": IDToObjectID(userId)}
 	update := bson.M{
 		"$set": bson.M{"defaultDatabase": newDefaultDb},
 	}

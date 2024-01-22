@@ -20,7 +20,7 @@ func NotionOauthCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.NewConnectorRepository().Upsert(notionTokenPayload)
+	err = database.NewNotionConnectorRepository().Upsert(notionTokenPayload)
 	if err != nil {
 		http.Error(w, "Could not update Notion token: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -65,7 +65,7 @@ func fetchNotionToken(code, userId string) (model.NotionConnector, error) {
 	if err != nil {
 		return model.NotionConnector{}, err
 	}
-	tokenResponse.UserId = userId
+	tokenResponse.UserId = database.IDToObjectID(userId)
 
 	return tokenResponse, nil
 }
