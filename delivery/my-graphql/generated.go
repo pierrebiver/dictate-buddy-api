@@ -74,13 +74,13 @@ type ComplexityRoot struct {
 		DeleteTranscript      func(childComplexity int, transcriptID string) int
 		DeleteUser            func(childComplexity int) int
 		TriggerTranscription  func(childComplexity int, connectors []*model.ConnectorInput, transcriptID string) int
-		UpdateDefaultDatabase func(childComplexity int, connectorType model.NoteConnectorType, newDefaultDatabaseID string) int
+		UpdateDefaultDatabase func(childComplexity int, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) int
 		UpdateTranscriptTitle func(childComplexity int, title string, transcriptionID string) int
 	}
 
 	Query struct {
 		Connectors         func(childComplexity int) int
-		GetConnector       func(childComplexity int, connectorType model.NoteConnectorType) int
+		GetConnector       func(childComplexity int, connectorType model.NoteConnectorType, connectorID string) int
 		GetTranscript      func(childComplexity int, id string) int
 		TranscriptSegments func(childComplexity int, skip int, take int, transcriptID string) int
 		Transcripts        func(childComplexity int, filter *string, skip int, take int) int
@@ -140,12 +140,12 @@ type MutationResolver interface {
 	DeleteTranscript(ctx context.Context, transcriptID string) (bool, error)
 	DeleteUser(ctx context.Context) (bool, error)
 	TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error)
-	UpdateDefaultDatabase(ctx context.Context, connectorType model.NoteConnectorType, newDefaultDatabaseID string) (bool, error)
+	UpdateDefaultDatabase(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) (bool, error)
 	UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error)
 }
 type QueryResolver interface {
 	Connectors(ctx context.Context) ([]*model.ConnectorOutput, error)
-	GetConnector(ctx context.Context, connectorType model.NoteConnectorType) (*model.ConnectorOutput, error)
+	GetConnector(ctx context.Context, connectorType model.NoteConnectorType, connectorID string) (*model.ConnectorOutput, error)
 	GetTranscript(ctx context.Context, id string) (*model.Transcript, error)
 	TranscriptSegments(ctx context.Context, skip int, take int, transcriptID string) (*model.TranscriptSegmentTotalCount, error)
 	Transcripts(ctx context.Context, filter *string, skip int, take int) (*model.TranscriptTotalCount, error)
@@ -299,7 +299,7 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 			return 0, false
 		}
 
-		return e.complexity.Mutation.UpdateDefaultDatabase(childComplexity, args["connectorType"].(model.NoteConnectorType), args["newDefaultDatabaseId"].(string)), true
+		return e.complexity.Mutation.UpdateDefaultDatabase(childComplexity, args["connectorType"].(model.NoteConnectorType), args["connectorId"].(string), args["newDefaultDatabaseId"].(string)), true
 
 	case "Mutation.updateTranscriptTitle":
 		if e.complexity.Mutation.UpdateTranscriptTitle == nil {
@@ -330,7 +330,7 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 			return 0, false
 		}
 
-		return e.complexity.Query.GetConnector(childComplexity, args["connectorType"].(model.NoteConnectorType)), true
+		return e.complexity.Query.GetConnector(childComplexity, args["connectorType"].(model.NoteConnectorType), args["connectorId"].(string)), true
 
 	case "Query.getTranscript":
 		if e.complexity.Query.GetTranscript == nil {
@@ -713,18 +713,18 @@ type Mutation {
   deleteTranscript(transcriptId: String!): Boolean! @authorized
   deleteUser: Boolean! @authorized
   triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
-  updateDefaultDatabase(connectorType: NoteConnectorType!, newDefaultDatabaseId: String!): Boolean! @authorized
+  updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
-  EVERNOTE
+#  EVERNOTE
   NOTION
 }
 
 type Query {
   connectors: [ConnectorOutput!]! @authorized
-  getConnector(connectorType: NoteConnectorType!): ConnectorOutput! @authorized
+  getConnector(connectorType: NoteConnectorType!, connectorId: String!): ConnectorOutput! @authorized
   getTranscript(id: String!): Transcript! @authorized
   transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount! @authorized
   transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount! @authorized
@@ -907,14 +907,23 @@ func (ec *executionContext) field_Mutation_updateDefaultDatabase_args(ctx contex
 	}
 	args["connectorType"] = arg0
 	var arg1 string
-	if tmp, ok := rawArgs["newDefaultDatabaseId"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("newDefaultDatabaseId"))
+	if tmp, ok := rawArgs["connectorId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connectorId"))
 		arg1, err = ec.unmarshalNString2string(ctx, tmp)
 		if err != nil {
 			return nil, err
 		}
 	}
-	args["newDefaultDatabaseId"] = arg1
+	args["connectorId"] = arg1
+	var arg2 string
+	if tmp, ok := rawArgs["newDefaultDatabaseId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("newDefaultDatabaseId"))
+		arg2, err = ec.unmarshalNString2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["newDefaultDatabaseId"] = arg2
 	return args, nil
 }
 
@@ -969,6 +978,15 @@ func (ec *executionContext) field_Query_getConnector_args(ctx context.Context, r
 		}
 	}
 	args["connectorType"] = arg0
+	var arg1 string
+	if tmp, ok := rawArgs["connectorId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connectorId"))
+		arg1, err = ec.unmarshalNString2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["connectorId"] = arg1
 	return args, nil
 }
 
@@ -1885,7 +1903,7 @@ func (ec *executionContext) _Mutation_updateDefaultDatabase(ctx context.Context,
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		directive0 := func(rctx context.Context) (interface{}, error) {
 			ctx = rctx // use context from middleware stack in children
-			return ec.resolvers.Mutation().UpdateDefaultDatabase(rctx, fc.Args["connectorType"].(model.NoteConnectorType), fc.Args["newDefaultDatabaseId"].(string))
+			return ec.resolvers.Mutation().UpdateDefaultDatabase(rctx, fc.Args["connectorType"].(model.NoteConnectorType), fc.Args["connectorId"].(string), fc.Args["newDefaultDatabaseId"].(string))
 		}
 		directive1 := func(ctx context.Context) (interface{}, error) {
 			if ec.directives.Authorized == nil {
@@ -2109,7 +2127,7 @@ func (ec *executionContext) _Query_getConnector(ctx context.Context, field graph
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		directive0 := func(rctx context.Context) (interface{}, error) {
 			ctx = rctx // use context from middleware stack in children
-			return ec.resolvers.Query().GetConnector(rctx, fc.Args["connectorType"].(model.NoteConnectorType))
+			return ec.resolvers.Query().GetConnector(rctx, fc.Args["connectorType"].(model.NoteConnectorType), fc.Args["connectorId"].(string))
 		}
 		directive1 := func(ctx context.Context) (interface{}, error) {
 			if ec.directives.Authorized == nil {

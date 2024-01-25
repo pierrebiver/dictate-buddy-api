@@ -92,18 +92,16 @@ type User struct {
 type NoteConnectorType string
 
 const (
-	NoteConnectorTypeEvernote NoteConnectorType = "EVERNOTE"
-	NoteConnectorTypeNotion   NoteConnectorType = "NOTION"
+	NoteConnectorTypeNotion NoteConnectorType = "NOTION"
 )
 
 var AllNoteConnectorType = []NoteConnectorType{
-	NoteConnectorTypeEvernote,
 	NoteConnectorTypeNotion,
 }
 
 func (e NoteConnectorType) IsValid() bool {
 	switch e {
-	case NoteConnectorTypeEvernote, NoteConnectorTypeNotion:
+	case NoteConnectorTypeNotion:
 		return true
 	}
 	return false

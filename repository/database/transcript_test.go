@@ -232,6 +232,7 @@ func TestTranscriptMongoRepository_UpdateStatus(t *testing.T) {
 		Database:       db,
 		CollectionName: "TestTranscriptMongoRepository_UpdateStatus",
 	}
+	userId := "user123"
 	transcript := &model.Transcript{
 		CreatedAt:         time.Now(),
 		DurationInSeconds: nil,
@@ -242,7 +243,7 @@ func TestTranscriptMongoRepository_UpdateStatus(t *testing.T) {
 		Status:            model.TranscriptStatusCreated,
 		Summary:           nil,
 		Title:             nil,
-		UserID:            "user123",
+		UserID:            userId,
 	}
 	_, err := transcriptRepository.Database.Collection(transcriptRepository.CollectionName).InsertOne(nil, transcript)
 	if err != nil {
@@ -250,7 +251,6 @@ func TestTranscriptMongoRepository_UpdateStatus(t *testing.T) {
 	}
 
 	status := model.TranscriptStatusDone
-	userId := "user123"
 	transcriptId := transcript.ID
 
 	if err := transcriptRepository.UpdateStatus(status, userId, transcriptId); err != nil {
@@ -290,5 +290,5 @@ func TestTranscriptMongoRepository_UpdateTitle(t *testing.T) {
 	}
 
 	retrievedTranscript, _ := transcriptRepository.Get(transcript.ID.Hex(), transcript.UserID)
-	assert.Equal(t, newTitle, retrievedTranscript.Title)
+	assert.Equal(t, newTitle, *retrievedTranscript.Title)
 }

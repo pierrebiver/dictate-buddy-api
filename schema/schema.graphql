@@ -40,18 +40,18 @@ type Mutation {
   deleteTranscript(transcriptId: String!): Boolean! @authorized
   deleteUser: Boolean! @authorized
   triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
-  updateDefaultDatabase(connectorType: NoteConnectorType!, newDefaultDatabaseId: String!): Boolean! @authorized
+  updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
-  EVERNOTE
+#  EVERNOTE
   NOTION
 }
 
 type Query {
   connectors: [ConnectorOutput!]! @authorized
-  getConnector(connectorType: NoteConnectorType!): ConnectorOutput! @authorized
+  getConnector(connectorType: NoteConnectorType!, connectorId: String!): ConnectorOutput! @authorized
   getTranscript(id: String!): Transcript! @authorized
   transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount! @authorized
   transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount! @authorized

@@ -19,7 +19,7 @@ func (r *mutationResolver) CreateTranscript(ctx context.Context) (*model.Transcr
 func (r *mutationResolver) DeleteTranscript(ctx context.Context, transcriptID string) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
 
-	err := transcriptRepository.Delete(userId, transcriptID)
+	err := transcriptRepository.Delete(transcriptID, userId)
 	return true, err
 }
 

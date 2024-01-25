@@ -50,6 +50,6 @@ func main() {
 		Handler:      r,
 	}
 
-	log.Printf("Up and running ")
+	log.Printf("Up and running on port: %v ", port)
 	log.Fatal(srv.ListenAndServe())
 }

@@ -75,7 +75,7 @@ func (t TranscriptMongoRepository) AddFileUrl(id, url string, durationInSeconds 
 func (t TranscriptMongoRepository) UpdateStatus(status model.TranscriptStatus, userId string, id primitive.ObjectID) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": id, "userId": IDToObjectID(userId)}, bson.M{"$set": bson.M{"status": status}})
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": id, "userId": userId}, bson.M{"$set": bson.M{"status": status}})
 	return err
 }
 
@@ -164,6 +164,6 @@ func pipeline(filter interface{}, skip, take int) interface{} {
 func (t TranscriptMongoRepository) UpdateTitle(title, userId, id string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": IDToObjectID(userId)}, bson.M{"$set": bson.M{"title": title}})
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": userId}, bson.M{"$set": bson.M{"title": title}})
 	return err
 }

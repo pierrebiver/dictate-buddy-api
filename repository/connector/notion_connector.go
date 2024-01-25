@@ -20,8 +20,8 @@ func (n NotionConnector) Type() model.NoteConnectorType {
 	return n.ConnectorBase.ConnectorType
 }
 
-func NewNotionConnector(userId string) NoteConnector {
-	connector, _ := database.NewNotionConnectorRepository().Get(userId)
+func NewNotionConnector(userId, connectorId string) NoteConnector {
+	connector, _ := database.NewNotionConnectorRepository().Get(userId, connectorId)
 	if connector == nil {
 		return nil
 	}
@@ -105,7 +105,7 @@ func (n NotionConnector) UpdateDefaultDatabase(newDefaultDatabaseId string) erro
 }
 
 func (n NotionConnector) AddNote(transcriptId, databaseId string) error {
-	return AddNote(n, transcriptId, databaseId, n.UserId, model.NoteConnectorTypeEvernote)
+	return AddNote(n, transcriptId, databaseId, n.UserId, n.Type())
 }
 
 func (n NotionConnector) CreateNote(title, databaseId string) (string, error) {

@@ -59,7 +59,7 @@ func updateTranscriptMeta(transcriptId, userId string) error {
 	title = c.GenerateTitle(segment.Text)
 	transcriptRepository := database.NewTranscriptRepository()
 	transcriptRepository.UpdateTitle(title, userId, transcriptId)
-	transcriptRepository.UpdateStatus(model.TranscriptStatusDone, userId, transcriptId)
+	transcriptRepository.UpdateStatus(model.TranscriptStatusDone, userId, database.IDToObjectID(transcriptId))
 
 	return nil
 }
