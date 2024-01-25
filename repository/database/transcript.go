@@ -47,9 +47,11 @@ func (t TranscriptMongoRepository) UpdateFileStatusTranscribed(id, fileName stri
 func (t TranscriptMongoRepository) UpdateNoteExporter(id string, exporter model.TranscriptExporter) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	pushNewExporter := bson.E{Key: "$push", Value: bson.D{
-		{"exporter", exporter},
-	}}
+	pushNewExporter := bson.D{
+		{Key: "$push", Value: bson.D{
+			{Key: "exporter", Value: exporter},
+		}},
+	}
 	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": IDToObjectID(id)}, pushNewExporter)
 	return err
 }
@@ -84,7 +86,7 @@ func (t TranscriptMongoRepository) Create(userId string) (*model.Transcript, err
 	transcript := model.Transcript{
 		CreatedAt: time.Time{},
 		Status:    model.TranscriptStatusCreated,
-		UserID:    IDToObjectID(userId),
+		UserID:    userId,
 	}
 	_, err := db.Collection(t.CollectionName).InsertOne(ctx, transcript)
 	return &transcript, err
@@ -95,7 +97,7 @@ func (t TranscriptMongoRepository) Get(id, userId string) (*model.Transcript, er
 	db := t.Database
 
 	var transcript model.Transcript
-	err := db.Collection(t.CollectionName).FindOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": IDToObjectID(userId)}).Decode(&transcript)
+	err := db.Collection(t.CollectionName).FindOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": userId}).Decode(&transcript)
 	if err != nil {
 		fmt.Printf("error: %v", err)
 		return nil, err
@@ -107,14 +109,14 @@ func (t TranscriptMongoRepository) Get(id, userId string) (*model.Transcript, er
 func (t TranscriptMongoRepository) Delete(id, userId string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	_, err := t.Database.Collection(t.CollectionName).DeleteOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": IDToObjectID(userId)})
+	_, err := t.Database.Collection(t.CollectionName).DeleteOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": userId})
 	return err
 }
 
 func (t TranscriptMongoRepository) GetMany(skip, take int, userId, filter *string) (*model.TranscriptTotalCount, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filters := bson.M{"userId": IDToObjectID(*userId)}
+	filters := bson.M{"userId": *userId}
 	if filter != nil {
 		filters["title"] = bson.M{
 			"$regex":   filter,

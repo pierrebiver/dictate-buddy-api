@@ -36,7 +36,7 @@ func PublishTranscriptMessage(transcript model.Transcript, connectors []*model.C
 	t := model.TranscriptionMessage{
 		FileNames:       fileUrls,
 		TranscriptionID: transcript.ID.Hex(),
-		UserID:          transcript.UserID.Hex(),
+		UserID:          transcript.UserID,
 		Connectors:      connectors,
 	}
 

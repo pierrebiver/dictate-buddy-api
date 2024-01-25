@@ -38,7 +38,7 @@ func process(transcriptId, fileName string) error {
 		CreatedAt:    time.Now(),
 		FileName:     fileName,
 		Text:         text,
-		TranscriptID: transcriptId,
+		TranscriptID: database.IDToObjectID(transcriptId),
 	}
 	if err = transcriptSegmentRepository.Create(newSegment); err != nil {
 		return err

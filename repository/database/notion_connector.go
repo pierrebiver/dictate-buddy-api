@@ -6,7 +6,6 @@ import (
 	"dictate-buddy-api/repository"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 	"time"
 )
 
@@ -25,14 +24,14 @@ func NewNotionConnectorRepository() repository.NotionConnector {
 func (n NotionConnectorMongoRepository) Delete(id, userId string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	_, err := n.Database.Collection(n.CollectionName).DeleteOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": IDToObjectID(userId)})
+	_, err := n.Database.Collection(n.CollectionName).DeleteOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": userId})
 	return err
 }
 
 func (n NotionConnectorMongoRepository) Get(userId string) (*model.NotionConnector, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filter := bson.M{"userId": IDToObjectID(userId)}
+	filter := bson.M{"userId": userId}
 
 	var notionConnector model.NotionConnector
 	err := n.Database.Collection(n.CollectionName).FindOne(ctx, filter).Decode(&notionConnector)
@@ -43,24 +42,17 @@ func (n NotionConnectorMongoRepository) Get(userId string) (*model.NotionConnect
 	return &notionConnector, nil
 }
 
-func (n NotionConnectorMongoRepository) Upsert(response model.NotionConnector) error {
+func (n NotionConnectorMongoRepository) Create(response model.NotionConnector) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filter := bson.M{"userId": response.UserId}
-	update := bson.M{
-		"$set":   response,
-		"$unset": bson.M{"defaultDatabase": ""},
-	}
-	mongoOptions := options.Update().SetUpsert(true)
-
-	_, err := n.Database.Collection(n.CollectionName).UpdateOne(ctx, filter, update, mongoOptions)
+	_, err := n.Database.Collection(n.CollectionName).InsertOne(ctx, response)
 	return err
 }
 
 func (n NotionConnectorMongoRepository) UpdateDefaultDb(userId, newDefaultDb string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filter := bson.M{"userId": IDToObjectID(userId)}
+	filter := bson.M{"userId": userId}
 	update := bson.M{
 		"$set": bson.M{"defaultDatabase": newDefaultDb},
 	}

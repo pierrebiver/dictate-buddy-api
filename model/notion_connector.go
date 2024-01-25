@@ -4,7 +4,7 @@ import "go.mongodb.org/mongo-driver/bson/primitive"
 
 type NotionConnector struct {
 	ID              *primitive.ObjectID `json:"id,omitempty" bson:"_id"`
-	UserId          primitive.ObjectID  `json:"userId" bson:"userId"`
+	UserId          string              `json:"userId" bson:"userId"`
 	DefaultDatabase string              `json:"defaultDatabase" bson:"defaultDatabase"`
 	AccessToken     string              `json:"access_token" bson:"accessToken"`
 	BotId           string              `json:"bot_id" bson:"botId"`

@@ -54,7 +54,7 @@ type Transcript struct {
 	Status            TranscriptStatus      `json:"status" bson:"status"`
 	Summary           *string               `json:"summary,omitempty" bson:"summary"`
 	Title             *string               `json:"title,omitempty" bson:"title"`
-	UserID            primitive.ObjectID    `json:"userId" bson:"userId"`
+	UserID            string                `json:"userId" bson:"userId"`
 }
 
 type TranscriptExporter struct {
@@ -82,11 +82,11 @@ type TranscriptionSegment struct {
 }
 
 type User struct {
-	CreatedAt time.Time          `json:"createdAt" bson:"createdAt"`
-	Email     string             `json:"email" bson:"email"`
-	FirstName string             `json:"firstName" bson:"firstName"`
-	ID        primitive.ObjectID `json:"id" bson:"_id"`
-	LastName  string             `json:"lastName" bson:"lastName"`
+	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
+	Email     string    `json:"email" bson:"email"`
+	FirstName string    `json:"firstName" bson:"firstName"`
+	ID        string    `json:"id" bson:"_id"`
+	LastName  string    `json:"lastName" bson:"lastName"`
 }
 
 type NoteConnectorType string

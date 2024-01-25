@@ -26,7 +26,7 @@ func (u UserMongoRepository) Get(id string) (*model.User, error) {
 	db := u.Database
 
 	var user model.User
-	err := db.Collection(u.CollectionName).FindOne(ctx, bson.M{"_id": IDToObjectID(id)}).Decode(&user)
+	err := db.Collection(u.CollectionName).FindOne(ctx, bson.M{"_id": id}).Decode(&user)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func (u UserMongoRepository) Create(email, lastName, firstName, id string) error
 		CreatedAt: time.Now(),
 		Email:     email,
 		FirstName: firstName,
-		ID:        IDToObjectID(id),
+		ID:        id,
 		LastName:  lastName,
 	}
 	_, err := db.Collection(u.CollectionName).InsertOne(ctx, user)
@@ -52,6 +52,6 @@ func (u UserMongoRepository) Create(email, lastName, firstName, id string) error
 func (u UserMongoRepository) Delete(id string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	_, err := u.Database.Collection(u.CollectionName).DeleteOne(ctx, bson.M{"_id": IDToObjectID(id)})
+	_, err := u.Database.Collection(u.CollectionName).DeleteOne(ctx, bson.M{"_id": id})
 	return err
 }

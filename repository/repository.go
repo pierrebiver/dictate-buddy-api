@@ -34,7 +34,7 @@ type TranscriptSegmentRepository interface {
 }
 
 type NotionConnector interface {
-	Upsert(response model.NotionConnector) error
+	Create(response model.NotionConnector) error
 	UpdateDefaultDb(userId, newDefaultDb string) error
 	Get(userId string) (*model.NotionConnector, error)
 	Delete(id, userId string) error
