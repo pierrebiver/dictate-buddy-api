@@ -101,7 +101,7 @@ func (n NotionConnector) DatabaseList() ([]*model.DatabaseType, error) {
 }
 
 func (n NotionConnector) UpdateDefaultDatabase(newDefaultDatabaseId string) error {
-	return database.NewNotionConnectorRepository().UpdateDefaultDb(n.UserId, newDefaultDatabaseId)
+	return database.NewNotionConnectorRepository().UpdateDefaultDb(n.ConnectorBase.ID, n.UserId, newDefaultDatabaseId)
 }
 
 func (n NotionConnector) AddNote(transcriptId, databaseId string) error {

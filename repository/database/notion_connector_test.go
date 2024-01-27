@@ -91,7 +91,7 @@ func TestNotionConnectorMongoRepository_UpdateDefaultDb(t *testing.T) {
 	}
 
 	newDb := "newDb"
-	if err = notionRepository.UpdateDefaultDb(notionConnector.UserId, newDb); err != nil {
+	if err = notionRepository.UpdateDefaultDb(notionConnector.ID.Hex(), notionConnector.UserId, newDb); err != nil {
 		t.Fatalf("Failed to update default database: %v", err)
 	}
 	updatedNotion, _ := notionRepository.Get(notionConnector.UserId, notionConnector.ID.Hex())

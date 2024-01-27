@@ -67,10 +67,9 @@ func (n NotionConnectorMongoRepository) Create(response model.NotionConnector) e
 	return err
 }
 
-func (n NotionConnectorMongoRepository) UpdateDefaultDb(userId, newDefaultDb string) error {
+func (n NotionConnectorMongoRepository) UpdateDefaultDb(id, userId, newDefaultDb string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
-
-	filter := bson.M{"userId": userId}
+	filter := bson.M{"userId": userId, "_id": IDToObjectID(id)}
 	update := bson.M{
 		"$set": bson.M{"defaultDatabase": newDefaultDb},
 	}
