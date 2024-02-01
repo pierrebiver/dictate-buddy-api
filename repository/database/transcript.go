@@ -84,6 +84,7 @@ func (t TranscriptMongoRepository) Create(userId string) (*model.Transcript, err
 	db := t.Database
 
 	transcript := model.Transcript{
+		ID:        primitive.NewObjectID(),
 		CreatedAt: time.Time{},
 		Status:    model.TranscriptStatusCreated,
 		UserID:    userId,

@@ -12,8 +12,8 @@ import (
 )
 
 type AudioFile struct {
-	Transcribed bool   `json:"transcribed" bson:"transcribed"`
-	URL         string `json:"url" bson:"url"`
+	Transcribed bool   `json:"transcribed" bson:"transcribed,omitempty"`
+	URL         string `json:"url" bson:"url,omitempty"`
 }
 
 type AudioFileObjectEqualityInput struct {
@@ -24,18 +24,19 @@ type AudioFileObjectEqualityInput struct {
 type ConnectorInput struct {
 	DatabaseID string            `json:"databaseId" bson:"databaseId,omitempty"`
 	Type       NoteConnectorType `json:"type" bson:"type,omitempty"`
+	ID         string            `json:"id" bson:"_id,omitempty"`
 }
 
 type ConnectorOutput struct {
-	DatabaseList    []*DatabaseType   `json:"databaseList,omitempty" bson:"databaseList"`
-	DefaultDatabase *string           `json:"defaultDatabase,omitempty" bson:"defaultDatabase"`
-	ID              *string           `json:"id,omitempty" bson:"_id"`
-	Type            NoteConnectorType `json:"type" bson:"type"`
+	DatabaseList    []*DatabaseType   `json:"databaseList,omitempty" bson:"databaseList,omitempty"`
+	DefaultDatabase *string           `json:"defaultDatabase,omitempty" bson:"defaultDatabase,omitempty"`
+	ID              *string           `json:"id,omitempty" bson:"_id,omitempty"`
+	Type            NoteConnectorType `json:"type" bson:"type,omitempty"`
 }
 
 type DatabaseType struct {
-	ID   string `json:"id" bson:"_id"`
-	Name string `json:"name" bson:"name"`
+	ID   string `json:"id" bson:"_id,omitempty"`
+	Name string `json:"name" bson:"name,omitempty"`
 }
 
 type Mutation struct {
@@ -45,48 +46,48 @@ type Query struct {
 }
 
 type Transcript struct {
-	CreatedAt         time.Time             `json:"createdAt" bson:"createdAt"`
-	DurationInSeconds *float64              `json:"durationInSeconds,omitempty" bson:"durationInSeconds"`
-	Exporter          []*TranscriptExporter `json:"exporter" bson:"exporter"`
-	Files             []*AudioFile          `json:"files" bson:"files"`
-	ID                primitive.ObjectID    `json:"id" bson:"_id"`
-	Language          *string               `json:"language,omitempty" bson:"language"`
-	Status            TranscriptStatus      `json:"status" bson:"status"`
-	Summary           *string               `json:"summary,omitempty" bson:"summary"`
-	Title             *string               `json:"title,omitempty" bson:"title"`
-	UserID            string                `json:"userId" bson:"userId"`
+	CreatedAt         time.Time             `json:"createdAt" bson:"createdAt,omitempty"`
+	DurationInSeconds *float64              `json:"durationInSeconds,omitempty" bson:"durationInSeconds,omitempty"`
+	Exporter          []*TranscriptExporter `json:"exporter" bson:"exporter,omitempty"`
+	Files             []*AudioFile          `json:"files" bson:"files,omitempty"`
+	ID                primitive.ObjectID    `json:"id" bson:"_id,omitempty"`
+	Language          *string               `json:"language,omitempty" bson:"language,omitempty"`
+	Status            TranscriptStatus      `json:"status" bson:"status,omitempty"`
+	Summary           *string               `json:"summary,omitempty" bson:"summary,omitempty"`
+	Title             *string               `json:"title,omitempty" bson:"title,omitempty"`
+	UserID            string                `json:"userId" bson:"userId,omitempty"`
 }
 
 type TranscriptExporter struct {
-	ConnectorType NoteConnectorType `json:"connectorType" bson:"connectorType"`
-	DatabaseID    string            `json:"databaseId" bson:"databaseId"`
-	NoteID        string            `json:"noteId" bson:"noteId"`
+	ConnectorType NoteConnectorType `json:"connectorType" bson:"connectorType,omitempty"`
+	DatabaseID    string            `json:"databaseId" bson:"databaseId,omitempty"`
+	NoteID        string            `json:"noteId" bson:"noteId,omitempty"`
 }
 
 type TranscriptSegmentTotalCount struct {
-	Total              int                     `json:"total" bson:"total"`
-	TranscriptSegments []*TranscriptionSegment `json:"transcriptSegments" bson:"transcriptSegments"`
+	Total              int                     `json:"total" bson:"total,omitempty"`
+	TranscriptSegments []*TranscriptionSegment `json:"transcriptSegments" bson:"transcriptSegments,omitempty"`
 }
 
 type TranscriptTotalCount struct {
-	Total       int           `json:"total" bson:"total"`
-	Transcripts []*Transcript `json:"transcripts" bson:"transcripts"`
+	Total       int           `json:"total" bson:"total,omitempty"`
+	Transcripts []*Transcript `json:"transcripts" bson:"transcripts,omitempty"`
 }
 
 type TranscriptionSegment struct {
-	CreatedAt    time.Time          `json:"createdAt" bson:"createdAt"`
-	FileName     string             `json:"fileName" bson:"fileName"`
-	ID           primitive.ObjectID `json:"id" bson:"_id"`
-	Text         string             `json:"text" bson:"text"`
-	TranscriptID primitive.ObjectID `json:"transcriptId" bson:"transcriptId"`
+	CreatedAt    time.Time          `json:"createdAt" bson:"createdAt,omitempty"`
+	FileName     string             `json:"fileName" bson:"fileName,omitempty"`
+	ID           primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	Text         string             `json:"text" bson:"text,omitempty"`
+	TranscriptID primitive.ObjectID `json:"transcriptId" bson:"transcriptId,omitempty"`
 }
 
 type User struct {
-	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
-	Email     string    `json:"email" bson:"email"`
-	FirstName string    `json:"firstName" bson:"firstName"`
-	ID        string    `json:"id" bson:"_id"`
-	LastName  string    `json:"lastName" bson:"lastName"`
+	CreatedAt time.Time `json:"createdAt" bson:"createdAt,omitempty"`
+	Email     string    `json:"email" bson:"email,omitempty"`
+	FirstName string    `json:"firstName" bson:"firstName,omitempty"`
+	ID        string    `json:"id" bson:"_id,omitempty"`
+	LastName  string    `json:"lastName" bson:"lastName,omitempty"`
 }
 
 type NoteConnectorType string

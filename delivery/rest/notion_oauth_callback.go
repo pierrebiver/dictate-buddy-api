@@ -20,7 +20,7 @@ func NotionOauthCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.NewNotionConnectorRepository().Create(notionTokenPayload)
+	err = database.NewNoteConnectorRepository[model.NotionExtraData]().Create(*notionTokenPayload)
 	if err != nil {
 		http.Error(w, "Could not update Notion token: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -30,7 +30,7 @@ func NotionOauthCallback(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Your Notion account has been successfully connected. You can close this window"))
 }
 
-func fetchNotionToken(code, userId string) (model.NotionConnector, error) {
+func fetchNotionToken(code, userId string) (*model.NoteConnector[model.NotionExtraData], error) {
 	clientId := os.Getenv("NOTION_CLIENT_ID")
 	clientSecret := os.Getenv("NOTION_CLIENT_SECRET")
 	redirectUri := os.Getenv("CONNECTOR_REDIRECT_URI")
@@ -46,7 +46,7 @@ func fetchNotionToken(code, userId string) (model.NotionConnector, error) {
 
 	req, err := http.NewRequest("POST", "https://api.notion.com/v1/oauth/token", payloadBuf)
 	if err != nil {
-		return model.NotionConnector{}, err
+		return nil, err
 	}
 
 	req.Header.Add("Content-Type", "application/json")
@@ -56,16 +56,20 @@ func fetchNotionToken(code, userId string) (model.NotionConnector, error) {
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
-		return model.NotionConnector{}, err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
-	var tokenResponse model.NotionConnector
+	var tokenResponse model.NotionExtraData
 	err = json.NewDecoder(resp.Body).Decode(&tokenResponse)
 	if err != nil {
-		return model.NotionConnector{}, err
+		return nil, err
 	}
-	tokenResponse.UserId = userId
-
-	return tokenResponse, nil
+	noteConnector := model.NoteConnector[model.NotionExtraData]{
+		UserId:      userId,
+		Type:        model.NoteConnectorTypeNotion,
+		AccessToken: tokenResponse.AccessToken,
+		ExtraData:   tokenResponse,
+	}
+	return &noteConnector, nil
 }

@@ -691,6 +691,7 @@ input AudioFileObjectEqualityInput {
 input ConnectorInput {
   databaseId: String!
   type: NoteConnectorType!
+  id: String!
 }
 
 type ConnectorOutput {
@@ -5699,7 +5700,7 @@ func (ec *executionContext) unmarshalInputConnectorInput(ctx context.Context, ob
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"databaseId", "type"}
+	fieldsInOrder := [...]string{"databaseId", "type", "id"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -5720,6 +5721,13 @@ func (ec *executionContext) unmarshalInputConnectorInput(ctx context.Context, ob
 				return it, err
 			}
 			it.Type = data
+		case "id":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ID = data
 		}
 	}
 

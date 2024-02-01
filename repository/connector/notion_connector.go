@@ -16,12 +16,14 @@ type NotionConnector struct {
 	UserId        string
 }
 
+var notionMongoRepository = database.NewNoteConnectorRepository[model.NotionExtraData]()
+
 func (n NotionConnector) Type() model.NoteConnectorType {
 	return n.ConnectorBase.ConnectorType
 }
 
 func NewNotionConnector(userId, connectorId string) NoteConnector {
-	connector, _ := database.NewNotionConnectorRepository().Get(userId, connectorId)
+	connector, _ := notionMongoRepository.Get(userId, connectorId)
 	if connector == nil {
 		return nil
 	}
@@ -42,7 +44,7 @@ func NewNotionConnector(userId, connectorId string) NoteConnector {
 }
 
 func (n NotionConnector) DeleteConnector() error {
-	return database.NewNotionConnectorRepository().Delete(n.ConnectorBase.ID, n.UserId)
+	return notionMongoRepository.Delete(n.ConnectorBase.ID, n.UserId)
 }
 
 func (n NotionConnector) ConnectorID() *string {
@@ -101,7 +103,7 @@ func (n NotionConnector) DatabaseList() ([]*model.DatabaseType, error) {
 }
 
 func (n NotionConnector) UpdateDefaultDatabase(newDefaultDatabaseId string) error {
-	return database.NewNotionConnectorRepository().UpdateDefaultDb(n.ConnectorBase.ID, n.UserId, newDefaultDatabaseId)
+	return notionMongoRepository.UpdateDefaultDb(n.ConnectorBase.ID, n.UserId, newDefaultDatabaseId)
 }
 
 func (n NotionConnector) AddNote(transcriptId, databaseId string) error {

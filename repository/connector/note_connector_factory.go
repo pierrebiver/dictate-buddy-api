@@ -17,16 +17,16 @@ func GetAllConnectors(userId string) []NoteConnector {
 func getConnectorsByType(connectorType model.NoteConnectorType, userId string) []NoteConnector {
 	switch connectorType {
 	case model.NoteConnectorTypeNotion:
-		return getNotionConnectors(userId)
+		return getNoteConnectors[model.NotionExtraData](userId, connectorType)
 	}
 	panic(fmt.Sprintf("Connector type %v not implemented", connectorType))
 }
 
-func getNotionConnectors(userId string) []NoteConnector {
-	notionConnectors, _ := database.NewNotionConnectorRepository().GetMany(userId)
+func getNoteConnectors[T any](userId string, connectorType model.NoteConnectorType) []NoteConnector {
+	allConnectors, _ := database.NewNoteConnectorRepository[T]().GetMany(userId)
 	var noteConnectors []NoteConnector
-	for _, connector := range notionConnectors {
-		noteConnectors = append(noteConnectors, GetNoteConnector(model.NoteConnectorTypeNotion, userId, connector.ID.Hex()))
+	for _, connector := range allConnectors {
+		noteConnectors = append(noteConnectors, GetNoteConnector(connectorType, userId, connector.ID.Hex()))
 	}
 	return noteConnectors
 }

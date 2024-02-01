@@ -33,10 +33,11 @@ type TranscriptSegmentRepository interface {
 	Exist(fileName string) bool
 }
 
-type NotionConnector interface {
-	Create(response model.NotionConnector) error
-	UpdateDefaultDb(id, userId, newDefaultDb string) error
-	Get(userId, connectorId string) (*model.NotionConnector, error)
-	Delete(id, userId string) error
-	GetMany(userId string) ([]model.NotionConnector, error)
-}
+// FIXME Golang does not support generic in interface, for now we won't use this but its no big deal
+//type NoteConnector interface {
+//	Create(response model.NoteConnector) error
+//	UpdateDefaultDb(id, userId, newDefaultDb string) error
+//	Get(userId, connectorId string) (*model.NoteConnector[any], error)
+//	Delete(id, userId string) error
+//	GetMany(userId string) ([]model.NoteConnector[any], error)
+//}

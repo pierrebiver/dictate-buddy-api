@@ -18,6 +18,7 @@ input AudioFileObjectEqualityInput {
 input ConnectorInput {
   databaseId: String!
   type: NoteConnectorType!
+  id: String!
 }
 
 type ConnectorOutput {

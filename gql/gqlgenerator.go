@@ -6,7 +6,6 @@ import (
 	"github.com/99designs/gqlgen/codegen/config"
 	"github.com/99designs/gqlgen/plugin/modelgen"
 	"os"
-	"strings"
 )
 
 func mutateHook(b *modelgen.ModelBuild) *modelgen.ModelBuild {
@@ -17,11 +16,7 @@ func mutateHook(b *modelgen.ModelBuild) *modelgen.ModelBuild {
 				name = "_id"
 			}
 
-			if strings.Contains(model.Name, "Input") {
-				field.Tag += fmt.Sprintf(` bson:"%v,omitempty"`, name)
-			} else {
-				field.Tag += fmt.Sprintf(` bson:"%v"`, name)
-			}
+			field.Tag += fmt.Sprintf(` bson:"%v,omitempty"`, name)
 		}
 	}
 	return b
