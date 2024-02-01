@@ -26,12 +26,14 @@ func getNoteConnectors[T any](userId string, connectorType model.NoteConnectorTy
 	allConnectors, _ := database.NewNoteConnectorRepository[T]().GetMany(userId)
 	var noteConnectors []NoteConnector
 	for _, connector := range allConnectors {
-		noteConnectors = append(noteConnectors, GetNoteConnector(connectorType, userId, connector.ID.Hex()))
+		if noteConnector, err := GetNoteConnector(connectorType, userId, connector.ID.Hex()); err == nil {
+			noteConnectors = append(noteConnectors, noteConnector)
+		}
 	}
 	return noteConnectors
 }
 
-func GetNoteConnector(connectorType model.NoteConnectorType, userId, connectorId string) NoteConnector {
+func GetNoteConnector(connectorType model.NoteConnectorType, userId, connectorId string) (NoteConnector, error) {
 	switch connectorType {
 	case model.NoteConnectorTypeNotion:
 		return NewNotionConnector(userId, connectorId)

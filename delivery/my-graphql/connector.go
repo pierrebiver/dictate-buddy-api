@@ -9,13 +9,22 @@ import (
 
 func (r *mutationResolver) DeleteConnector(ctx context.Context, connectorID string, connectorType model.NoteConnectorType) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
-	err := connector.GetNoteConnector(connectorType, userId, connectorID).DeleteConnector()
+	noteConnector, err := connector.GetNoteConnector(connectorType, userId, connectorID)
+	if err != nil {
+		return false, err
+	}
+
+	err = noteConnector.DeleteConnector()
 	return true, err
 }
 
 func (r *mutationResolver) UpdateDefaultDatabase(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
-	err := connector.GetNoteConnector(connectorType, userId, connectorID).UpdateDefaultDatabase(newDefaultDatabaseID)
+	noteConnector, err := connector.GetNoteConnector(connectorType, userId, connectorID)
+	if err != nil {
+		return false, err
+	}
+	err = noteConnector.UpdateDefaultDatabase(newDefaultDatabaseID)
 	return true, err
 }
 
@@ -31,7 +40,11 @@ func (r *queryResolver) Connectors(ctx context.Context) ([]*model.ConnectorOutpu
 
 func (r *queryResolver) GetConnector(ctx context.Context, connectorType model.NoteConnectorType, connectorID string) (*model.ConnectorOutput, error) {
 	userId := c.GetUserIdFromContext(ctx)
-	noteConnector := connector.GetNoteConnector(connectorType, userId, connectorID)
+
+	noteConnector, err := connector.GetNoteConnector(connectorType, userId, connectorID)
+	if err != nil {
+		return nil, err
+	}
 	return createConnectorOutput(noteConnector), nil
 }
 

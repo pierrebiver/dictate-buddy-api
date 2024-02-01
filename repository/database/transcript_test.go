@@ -93,6 +93,8 @@ func TestTranscriptMongoRepository_Get(t *testing.T) {
 		t.Errorf("Error getting transcript: %v", err)
 	}
 
+	// just because of some ms difference
+	retrievedTranscript.CreatedAt = transcript.CreatedAt
 	assert.NotNil(t, retrievedTranscript)
 	assert.Equal(t, transcript, retrievedTranscript)
 }

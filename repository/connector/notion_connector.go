@@ -22,10 +22,10 @@ func (n NotionConnector) Type() model.NoteConnectorType {
 	return n.ConnectorBase.ConnectorType
 }
 
-func NewNotionConnector(userId, connectorId string) NoteConnector {
-	connector, _ := notionMongoRepository.Get(userId, connectorId)
-	if connector == nil {
-		return nil
+func NewNotionConnector(userId, connectorId string) (NoteConnector, error) {
+	connector, err := notionMongoRepository.Get(userId, connectorId)
+	if err != nil {
+		return nil, err
 	}
 
 	return NotionConnector{
@@ -40,7 +40,7 @@ func NewNotionConnector(userId, connectorId string) NoteConnector {
 			NotionVersion: "2022-06-28",
 		},
 		UserId: userId,
-	}
+	}, nil
 }
 
 func (n NotionConnector) DeleteConnector() error {
