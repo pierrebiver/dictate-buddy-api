@@ -85,7 +85,7 @@ func (t TranscriptMongoRepository) Create(userId string) (*model.Transcript, err
 
 	transcript := model.Transcript{
 		ID:        primitive.NewObjectID(),
-		CreatedAt: time.Time{},
+		CreatedAt: time.Now(),
 		Status:    model.TranscriptStatusCreated,
 		UserID:    userId,
 	}
@@ -117,7 +117,7 @@ func (t TranscriptMongoRepository) Delete(id, userId string) error {
 func (t TranscriptMongoRepository) GetMany(skip, take int, userId, filter *string) (*model.TranscriptTotalCount, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
-	filters := bson.M{"userId": *userId}
+	filters := bson.M{"userId": *userId, "status": bson.M{"$not": bson.M{"$eq": model.TranscriptStatusCreated}}}
 	if filter != nil {
 		filters["title"] = bson.M{
 			"$regex":   filter,

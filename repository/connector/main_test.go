@@ -24,6 +24,9 @@ func TestMain(m *testing.M) {
 
 	_ = database.GetClient().Database(dbName).Drop(nil)
 
-	database.Close()
 	exitCode = m.Run()
+}
+
+func setup() {
+
 }
