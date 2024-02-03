@@ -30,6 +30,7 @@ type ConnectorInput struct {
 type ConnectorOutput struct {
 	DatabaseList    []*DatabaseType   `json:"databaseList,omitempty" bson:"databaseList,omitempty"`
 	DefaultDatabase *string           `json:"defaultDatabase,omitempty" bson:"defaultDatabase,omitempty"`
+	Name            *string           `json:"name,omitempty" bson:"name,omitempty"`
 	ID              *string           `json:"id,omitempty" bson:"_id,omitempty"`
 	Type            NoteConnectorType `json:"type" bson:"type,omitempty"`
 }

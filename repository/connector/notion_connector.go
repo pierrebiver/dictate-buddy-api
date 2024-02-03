@@ -11,7 +11,7 @@ import (
 )
 
 type NotionConnector struct {
-	ConnectorBase *NoteConnectorBase
+	ConnectorBase *model.NoteConnector[model.NotionExtraData]
 	Client        *NotionClient
 	UserId        string
 }
@@ -19,7 +19,7 @@ type NotionConnector struct {
 var notionMongoRepository = database.NewNoteConnectorRepository[model.NotionExtraData]()
 
 func (n NotionConnector) Type() model.NoteConnectorType {
-	return n.ConnectorBase.ConnectorType
+	return n.ConnectorBase.Type
 }
 
 func NewNotionConnector(userId, connectorId string) (NoteConnector, error) {
@@ -29,11 +29,7 @@ func NewNotionConnector(userId, connectorId string) (NoteConnector, error) {
 	}
 
 	return NotionConnector{
-		ConnectorBase: &NoteConnectorBase{
-			DefaultDatabase: &connector.DefaultDatabase,
-			ID:              connector.ID.Hex(),
-			ConnectorType:   model.NoteConnectorTypeNotion,
-		},
+		ConnectorBase: connector,
 		Client: &NotionClient{
 			httpClient:    &http.Client{},
 			Token:         connector.AccessToken,
@@ -43,16 +39,26 @@ func NewNotionConnector(userId, connectorId string) (NoteConnector, error) {
 	}, nil
 }
 
+func (n NotionConnector) Name() string {
+	return n.ConnectorBase.Name
+}
+
+func (n NotionConnector) UpdateConnectorName(name string) error {
+	return notionMongoRepository.UpdateName(n.ConnectorBase.ID.Hex(), n.UserId, name)
+}
+
 func (n NotionConnector) DeleteConnector() error {
-	return notionMongoRepository.Delete(n.ConnectorBase.ID, n.UserId)
+	return notionMongoRepository.Delete(n.ConnectorBase.ID.Hex(), n.UserId)
 }
 
 func (n NotionConnector) ConnectorID() *string {
-	return &n.ConnectorBase.ID
+	hex := n.ConnectorBase.ID.Hex()
+	return &hex
 }
 
 func (n NotionConnector) DefaultDatabase() *string {
-	return n.ConnectorBase.DefaultDatabase
+	defaultDatabase := n.ConnectorBase.DefaultDatabase
+	return &defaultDatabase
 }
 
 func (n NotionConnector) DatabaseList() ([]*model.DatabaseType, error) {
@@ -79,6 +85,10 @@ func (n NotionConnector) DatabaseList() ([]*model.DatabaseType, error) {
 	}
 	defer resp.Body.Close()
 
+	if err = HandleResponse(resp); err != nil {
+		return nil, err
+	}
+
 	var searchResponse SearchResponse
 	if err := json.NewDecoder(resp.Body).Decode(&searchResponse); err != nil {
 		return nil, err
@@ -103,7 +113,7 @@ func (n NotionConnector) DatabaseList() ([]*model.DatabaseType, error) {
 }
 
 func (n NotionConnector) UpdateDefaultDatabase(newDefaultDatabaseId string) error {
-	return notionMongoRepository.UpdateDefaultDb(n.ConnectorBase.ID, n.UserId, newDefaultDatabaseId)
+	return notionMongoRepository.UpdateDefaultDb(n.ConnectorBase.ID.Hex(), n.UserId, newDefaultDatabaseId)
 }
 
 func (n NotionConnector) AddNote(transcriptId, databaseId string) error {
@@ -127,7 +137,12 @@ func (n NotionConnector) CreateNote(title, databaseId string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	defer resp.Body.Close()
+
+	if err = HandleResponse(resp); err != nil {
+		return "", err
+	}
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -178,9 +193,10 @@ func (n NotionConnector) UpdateNote(noteId, content string) error {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("unexpected status: %s", resp.Status)
+	if err = HandleResponse(resp); err != nil {
+		return err
 	}
+
 	return nil
 }
 
@@ -228,4 +244,26 @@ func (c *NotionClient) Do(req *http.Request) (*http.Response, error) {
 	req.Header.Add("Content-Type", "application/json")
 	req.Header.Add("Notion-Version", c.NotionVersion)
 	return c.httpClient.Do(req)
+}
+
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
+func HandleResponse(resp *http.Response) error {
+	if resp.StatusCode != http.StatusOK {
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return fmt.Errorf("failed to read response body: %v", err)
+		}
+
+		var errorResp ErrorResponse
+		if err := json.Unmarshal(body, &errorResp); err != nil {
+			return fmt.Errorf("failed to unmarshal error response: %v", err)
+		}
+
+		return fmt.Errorf("received error with status %v from server: %s", resp.StatusCode, errorResp.Error)
+	}
+
+	return nil
 }

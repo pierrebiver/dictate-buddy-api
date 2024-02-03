@@ -8,20 +8,15 @@ import (
 type NoteConnector interface {
 	DatabaseList() ([]*model.DatabaseType, error)
 	UpdateDefaultDatabase(newDefaultDatabaseId string) error
+	UpdateConnectorName(name string) error
 	AddNote(transcriptId, databaseId string) error
 	CreateNote(title, databaseId string) (string, error)
 	UpdateNote(noteId, content string) error
 	DefaultDatabase() *string
+	Name() string
 	ConnectorID() *string
 	DeleteConnector() error
 	Type() model.NoteConnectorType
-}
-
-type NoteConnectorBase struct {
-	DefaultDatabase *string
-	ID              string
-	ConnectorType   model.NoteConnectorType
-	UserId          string
 }
 
 func AddNote(nc NoteConnector, transcriptId, databaseId, userId string, connectorType model.NoteConnectorType) error {

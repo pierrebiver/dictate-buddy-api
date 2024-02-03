@@ -3,19 +3,14 @@ package rest
 import (
 	"bytes"
 	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository/connector"
 	"dictate-buddy-api/repository/database"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"io"
 	"net/http"
 	"os"
 )
-
-type ErrorResponse struct {
-	Error string `json:"error"`
-}
 
 func NotionOauthCallback(w http.ResponseWriter, r *http.Request) {
 	code := r.URL.Query().Get("code")
@@ -65,7 +60,7 @@ func fetchNotionToken(code, userId string) (*model.NoteConnector[model.NotionExt
 	if err != nil {
 		return nil, err
 	}
-	if err := handleResponse(resp); err != nil {
+	if err := connector.HandleResponse(resp); err != nil {
 		return nil, err
 	}
 
@@ -82,27 +77,10 @@ func fetchNotionToken(code, userId string) (*model.NoteConnector[model.NotionExt
 	noteConnector := model.NoteConnector[model.NotionExtraData]{
 		ID:          &id,
 		UserId:      userId,
+		Name:        tokenResponse.WorkspaceName,
 		Type:        model.NoteConnectorTypeNotion,
 		AccessToken: tokenResponse.AccessToken,
 		ExtraData:   tokenResponse,
 	}
 	return &noteConnector, nil
-}
-
-func handleResponse(resp *http.Response) error {
-	if resp.StatusCode != http.StatusOK {
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			return fmt.Errorf("failed to read response body: %v", err)
-		}
-
-		var errorResp ErrorResponse
-		if err := json.Unmarshal(body, &errorResp); err != nil {
-			return fmt.Errorf("failed to unmarshal error response: %v", err)
-		}
-
-		return fmt.Errorf("received error from server: %s", errorResp.Error)
-	}
-
-	return nil
 }

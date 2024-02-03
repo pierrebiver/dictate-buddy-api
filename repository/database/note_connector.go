@@ -75,3 +75,13 @@ func (n NoteConnectorMongoRepository[T]) UpdateDefaultDb(id, userId, newDefaultD
 	_, err := n.Database.Collection(n.CollectionName).UpdateOne(ctx, filter, update)
 	return err
 }
+
+func (n NoteConnectorMongoRepository[T]) UpdateName(id, userId, name string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+	filter := bson.M{"userId": userId, "_id": IDToObjectID(id)}
+	update := bson.M{
+		"$set": bson.M{"name": name},
+	}
+	_, err := n.Database.Collection(n.CollectionName).UpdateOne(ctx, filter, update)
+	return err
+}

@@ -59,6 +59,7 @@ type ComplexityRoot struct {
 		DatabaseList    func(childComplexity int) int
 		DefaultDatabase func(childComplexity int) int
 		ID              func(childComplexity int) int
+		Name            func(childComplexity int) int
 		Type            func(childComplexity int) int
 	}
 
@@ -74,6 +75,7 @@ type ComplexityRoot struct {
 		DeleteTranscript      func(childComplexity int, transcriptID string) int
 		DeleteUser            func(childComplexity int) int
 		TriggerTranscription  func(childComplexity int, connectors []*model.ConnectorInput, transcriptID string) int
+		UpdateConnectorName   func(childComplexity int, connectorType model.NoteConnectorType, connectorID string, name string) int
 		UpdateDefaultDatabase func(childComplexity int, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) int
 		UpdateTranscriptTitle func(childComplexity int, title string, transcriptionID string) int
 	}
@@ -141,6 +143,7 @@ type MutationResolver interface {
 	DeleteUser(ctx context.Context) (bool, error)
 	TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error)
 	UpdateDefaultDatabase(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) (bool, error)
+	UpdateConnectorName(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, name string) (bool, error)
 	UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error)
 }
 type QueryResolver interface {
@@ -205,6 +208,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.ConnectorOutput.ID(childComplexity), true
+
+	case "ConnectorOutput.name":
+		if e.complexity.ConnectorOutput.Name == nil {
+			break
+		}
+
+		return e.complexity.ConnectorOutput.Name(childComplexity), true
 
 	case "ConnectorOutput.type":
 		if e.complexity.ConnectorOutput.Type == nil {
@@ -288,6 +298,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Mutation.TriggerTranscription(childComplexity, args["connectors"].([]*model.ConnectorInput), args["transcriptId"].(string)), true
+
+	case "Mutation.updateConnectorName":
+		if e.complexity.Mutation.UpdateConnectorName == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateConnectorName_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.UpdateConnectorName(childComplexity, args["connectorType"].(model.NoteConnectorType), args["connectorId"].(string), args["name"].(string)), true
 
 	case "Mutation.updateDefaultDatabase":
 		if e.complexity.Mutation.UpdateDefaultDatabase == nil {
@@ -697,6 +719,7 @@ input ConnectorInput {
 type ConnectorOutput {
   databaseList: [DatabaseType!]
   defaultDatabase: String
+  name: String
   id: String
   type: NoteConnectorType!
 }
@@ -715,6 +738,7 @@ type Mutation {
   deleteUser: Boolean! @authorized
   triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
   updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
+  updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
 }
 
@@ -892,6 +916,39 @@ func (ec *executionContext) field_Mutation_triggerTranscription_args(ctx context
 		}
 	}
 	args["transcriptId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateConnectorName_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 model.NoteConnectorType
+	if tmp, ok := rawArgs["connectorType"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connectorType"))
+		arg0, err = ec.unmarshalNNoteConnectorType2dictateᚑbuddyᚑapiᚋmodelᚐNoteConnectorType(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["connectorType"] = arg0
+	var arg1 string
+	if tmp, ok := rawArgs["connectorId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connectorId"))
+		arg1, err = ec.unmarshalNString2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["connectorId"] = arg1
+	var arg2 string
+	if tmp, ok := rawArgs["name"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
+		arg2, err = ec.unmarshalNString2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["name"] = arg2
 	return args, nil
 }
 
@@ -1274,6 +1331,47 @@ func (ec *executionContext) _ConnectorOutput_defaultDatabase(ctx context.Context
 }
 
 func (ec *executionContext) fieldContext_ConnectorOutput_defaultDatabase(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ConnectorOutput",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ConnectorOutput_name(ctx context.Context, field graphql.CollectedField, obj *model.ConnectorOutput) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ConnectorOutput_name(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Name, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_ConnectorOutput_name(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "ConnectorOutput",
 		Field:      field,
@@ -1964,6 +2062,81 @@ func (ec *executionContext) fieldContext_Mutation_updateDefaultDatabase(ctx cont
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_updateConnectorName(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Mutation_updateConnectorName(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Mutation().UpdateConnectorName(rctx, fc.Args["connectorType"].(model.NoteConnectorType), fc.Args["connectorId"].(string), fc.Args["name"].(string))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			if ec.directives.Authorized == nil {
+				return nil, errors.New("directive authorized is not implemented")
+			}
+			return ec.directives.Authorized(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Mutation_updateConnectorName(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateConnectorName_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_updateTranscriptTitle(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Mutation_updateTranscriptTitle(ctx, field)
 	if err != nil {
@@ -2102,6 +2275,8 @@ func (ec *executionContext) fieldContext_Query_connectors(ctx context.Context, f
 				return ec.fieldContext_ConnectorOutput_databaseList(ctx, field)
 			case "defaultDatabase":
 				return ec.fieldContext_ConnectorOutput_defaultDatabase(ctx, field)
+			case "name":
+				return ec.fieldContext_ConnectorOutput_name(ctx, field)
 			case "id":
 				return ec.fieldContext_ConnectorOutput_id(ctx, field)
 			case "type":
@@ -2176,6 +2351,8 @@ func (ec *executionContext) fieldContext_Query_getConnector(ctx context.Context,
 				return ec.fieldContext_ConnectorOutput_databaseList(ctx, field)
 			case "defaultDatabase":
 				return ec.fieldContext_ConnectorOutput_defaultDatabase(ctx, field)
+			case "name":
+				return ec.fieldContext_ConnectorOutput_name(ctx, field)
 			case "id":
 				return ec.fieldContext_ConnectorOutput_id(ctx, field)
 			case "type":
@@ -5801,6 +5978,8 @@ func (ec *executionContext) _ConnectorOutput(ctx context.Context, sel ast.Select
 			out.Values[i] = ec._ConnectorOutput_databaseList(ctx, field, obj)
 		case "defaultDatabase":
 			out.Values[i] = ec._ConnectorOutput_defaultDatabase(ctx, field, obj)
+		case "name":
+			out.Values[i] = ec._ConnectorOutput_name(ctx, field, obj)
 		case "id":
 			out.Values[i] = ec._ConnectorOutput_id(ctx, field, obj)
 		case "type":
@@ -5939,6 +6118,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "updateDefaultDatabase":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateDefaultDatabase(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateConnectorName":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateConnectorName(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++

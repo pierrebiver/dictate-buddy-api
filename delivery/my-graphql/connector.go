@@ -5,6 +5,7 @@ import (
 	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/connector"
+	"fmt"
 )
 
 func (r *mutationResolver) DeleteConnector(ctx context.Context, connectorID string, connectorType model.NoteConnectorType) (bool, error) {
@@ -25,6 +26,16 @@ func (r *mutationResolver) UpdateDefaultDatabase(ctx context.Context, connectorT
 		return false, err
 	}
 	err = noteConnector.UpdateDefaultDatabase(newDefaultDatabaseID)
+	return true, err
+}
+
+func (r *mutationResolver) UpdateConnectorName(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, name string) (bool, error) {
+	userId := c.GetUserIdFromContext(ctx)
+	noteConnector, err := connector.GetNoteConnector(connectorType, userId, connectorID)
+	if err != nil {
+		return false, err
+	}
+	err = noteConnector.UpdateConnectorName(name)
 	return true, err
 }
 
@@ -49,9 +60,14 @@ func (r *queryResolver) GetConnector(ctx context.Context, connectorType model.No
 }
 
 func createConnectorOutput(noteConnector connector.NoteConnector) *model.ConnectorOutput {
-	dblist, _ := noteConnector.DatabaseList()
+	dblist, err := noteConnector.DatabaseList()
+	if err != nil {
+		fmt.Printf("Error getting databse list: %v", err)
+	}
+	name := noteConnector.Name()
 	return &model.ConnectorOutput{
 		DatabaseList:    dblist,
+		Name:            &name,
 		DefaultDatabase: noteConnector.DefaultDatabase(),
 		ID:              noteConnector.ConnectorID(),
 		Type:            noteConnector.Type(),

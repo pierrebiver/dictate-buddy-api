@@ -77,7 +77,7 @@ func exportToNoteTakingApp(data model.TranscriptionMessage) {
 		go func(c *model.ConnectorInput) {
 			defer wg.Done()
 
-			noteConnector := connector.GetNoteConnector(c.Type, data.UserID, c.ID)
+			noteConnector, _ := connector.GetNoteConnector(c.Type, data.UserID, c.ID)
 
 			err := noteConnector.AddNote(data.TranscriptionID, c.DatabaseID)
 			if err != nil {

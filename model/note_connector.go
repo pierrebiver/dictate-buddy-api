@@ -4,6 +4,7 @@ import "go.mongodb.org/mongo-driver/bson/primitive"
 
 type NoteConnector[T any] struct {
 	ID              *primitive.ObjectID `json:"id,omitempty" bson:"_id"`
+	Name            string              `json:"name" bson:"name"`
 	UserId          string              `json:"userId" bson:"userId"`
 	DefaultDatabase string              `json:"defaultDatabase" bson:"defaultDatabase"`
 	Type            NoteConnectorType   `json:"type" bson:"type"`
@@ -17,4 +18,7 @@ type NotionExtraData struct {
 	WorkspaceIcon string `json:"workspace_icon" bson:"workspaceIcon"`
 	WorkspaceName string `json:"workspace_name" bson:"workspaceName"`
 	WorkspaceId   string `json:"workspace_id" bson:"workspaceId"`
+}
+
+type EvernoteExtraData struct {
 }

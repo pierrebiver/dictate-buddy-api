@@ -139,3 +139,28 @@ func TestNotionConnectorMongoRepository_GetMany(t *testing.T) {
 
 	assert.Equal(t, []model.NoteConnector[model.NotionExtraData]{notionConnector1, notionConnector2}, results)
 }
+
+func TestNoteConnectorMongoRepository_UpdateName(t *testing.T) {
+	notionRepository := NoteConnectorMongoRepository[model.NotionExtraData]{
+		Database:       db,
+		CollectionName: "TestNoteConnectorMongoRepository_UpdateName",
+	}
+	id := primitive.NewObjectID()
+	notionConnector := model.NoteConnector[model.NotionExtraData]{
+		ID:              &id,
+		UserId:          "user1",
+		DefaultDatabase: "db1",
+		AccessToken:     "token1",
+	}
+	_, err := notionRepository.Database.Collection(notionRepository.CollectionName).InsertOne(context.TODO(), notionConnector)
+	if err != nil {
+		t.Fatalf("Failed to insert test data: %v", err)
+	}
+
+	newName := "newName"
+	err = notionRepository.UpdateName(notionConnector.ID.Hex(), notionConnector.UserId, newName)
+	assert.NoError(t, err)
+
+	updatedNotion, _ := notionRepository.Get(notionConnector.UserId, notionConnector.ID.Hex())
+	assert.Equal(t, newName, updatedNotion.Name)
+}

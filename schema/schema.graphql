@@ -24,6 +24,7 @@ input ConnectorInput {
 type ConnectorOutput {
   databaseList: [DatabaseType!]
   defaultDatabase: String
+  name: String
   id: String
   type: NoteConnectorType!
 }
@@ -42,6 +43,7 @@ type Mutation {
   deleteUser: Boolean! @authorized
   triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
   updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
+  updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
 }
 
