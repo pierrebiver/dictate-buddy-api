@@ -9,7 +9,7 @@ require (
 	github.com/clerkinc/clerk-sdk-go v1.49.0
 	github.com/go-chi/chi/v5 v5.0.11
 	github.com/joho/godotenv v1.5.1
-	github.com/nlpcloud/nlpcloud-go v1.1.47
+	github.com/nlpcloud/nlpcloud-go v1.1.48
 	github.com/stretchr/testify v1.8.4
 	github.com/vektah/gqlparser v1.3.1
 	github.com/vektah/gqlparser/v2 v2.5.10
