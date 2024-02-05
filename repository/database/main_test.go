@@ -7,7 +7,7 @@ import (
 )
 
 var db *mongo.Database
-var dbName = "__test__"
+var dbName = "__test__dictate_buddy_database"
 var exitCode int
 
 func TestMain(m *testing.M) {

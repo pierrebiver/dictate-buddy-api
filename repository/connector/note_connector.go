@@ -39,7 +39,7 @@ func AddNote(nc NoteConnector, transcriptId, databaseId, userId string, connecto
 			}
 		}
 	}
-	transcriptRepository.UpdateNoteExporter(transcriptId, model.TranscriptExporter{
+	err = transcriptRepository.UpdateNoteExporter(transcriptId, model.TranscriptExporter{
 		ConnectorType: connectorType,
 		DatabaseID:    databaseId,
 		NoteID:        noteId,

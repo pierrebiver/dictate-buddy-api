@@ -14,21 +14,22 @@ type NotionConnector struct {
 	ConnectorBase *model.NoteConnector[model.NotionExtraData]
 	Client        *NotionClient
 	UserId        string
+	Repository    database.NoteConnectorMongoRepository[model.NotionExtraData]
 }
-
-var notionMongoRepository = database.NewNoteConnectorRepository[model.NotionExtraData]()
 
 func (n NotionConnector) Type() model.NoteConnectorType {
 	return n.ConnectorBase.Type
 }
 
 func NewNotionConnector(userId, connectorId string) (NoteConnector, error) {
-	connector, err := notionMongoRepository.Get(userId, connectorId)
+	repository := database.NewNoteConnectorRepository[model.NotionExtraData]()
+	connector, err := repository.Get(userId, connectorId)
 	if err != nil {
 		return nil, err
 	}
 
 	return NotionConnector{
+		Repository:    repository,
 		ConnectorBase: connector,
 		Client: &NotionClient{
 			httpClient:    &http.Client{},
@@ -44,11 +45,11 @@ func (n NotionConnector) Name() string {
 }
 
 func (n NotionConnector) UpdateConnectorName(name string) error {
-	return notionMongoRepository.UpdateName(n.ConnectorBase.ID.Hex(), n.UserId, name)
+	return n.Repository.UpdateName(n.ConnectorBase.ID.Hex(), n.UserId, name)
 }
 
 func (n NotionConnector) DeleteConnector() error {
-	return notionMongoRepository.Delete(n.ConnectorBase.ID.Hex(), n.UserId)
+	return n.Repository.Delete(n.ConnectorBase.ID.Hex(), n.UserId)
 }
 
 func (n NotionConnector) ConnectorID() *string {
@@ -113,7 +114,7 @@ func (n NotionConnector) DatabaseList() ([]*model.DatabaseType, error) {
 }
 
 func (n NotionConnector) UpdateDefaultDatabase(newDefaultDatabaseId string) error {
-	return notionMongoRepository.UpdateDefaultDb(n.ConnectorBase.ID.Hex(), n.UserId, newDefaultDatabaseId)
+	return n.Repository.UpdateDefaultDb(n.ConnectorBase.ID.Hex(), n.UserId, newDefaultDatabaseId)
 }
 
 func (n NotionConnector) AddNote(transcriptId, databaseId string) error {
@@ -175,21 +176,21 @@ func createNoteRequestBody(title string, databaseId string) ([]byte, error) {
 }
 
 func (n NotionConnector) UpdateNote(noteId, content string) error {
-	url := fmt.Sprintf("https://api.notion.com/v1/blocks/%s/children", noteId)
+	url := fmt.Sprintf("https://api.notion.com/v1/blocks/%v/children", noteId)
 
 	requestBody, err := updateNoteBody(content)
 	if err != nil {
-		return err
+		return fmt.Errorf("error updateNoteBody Notion: %v", err)
 	}
 
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(requestBody))
+	req, err := http.NewRequest("PATCH", url, bytes.NewBuffer(requestBody))
 	if err != nil {
-		return err
+		return fmt.Errorf("error Update Note request Notion: %v", err)
 	}
 
 	resp, err := n.Client.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("error Update Note send request Notion: %v", err)
 	}
 	defer resp.Body.Close()
 
@@ -262,7 +263,7 @@ func HandleResponse(resp *http.Response) error {
 			return fmt.Errorf("failed to unmarshal error response: %v", err)
 		}
 
-		return fmt.Errorf("received error with status %v from server: %s", resp.StatusCode, errorResp.Error)
+		return fmt.Errorf("received error with status %v from server: %v", resp.StatusCode, errorResp.Error)
 	}
 
 	return nil

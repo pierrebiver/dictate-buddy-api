@@ -19,7 +19,7 @@ func init() {
 	var err error
 	PubsubClient, err = pubsub.NewClient(context.Background(), os.Getenv("GOOGLE_CLOUD_PROJECT_ID"))
 	if err != nil {
-		fmt.Printf("pub sub new client: %w", err)
+		fmt.Printf("pub sub new client: %+v", err)
 	}
 	SpeechToProcessTopic = PubsubClient.Topic("speechToProcess")
 	TranscriptionSubscription = PubsubClient.Subscription("transcriptionSubscription")

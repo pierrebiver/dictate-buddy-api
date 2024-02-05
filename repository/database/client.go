@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"fmt"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -27,6 +28,7 @@ func GetClient() *mongo.Client {
 	if client == nil {
 		newInstance, err := mongo.Connect(ctx, options.Client().ApplyURI(os.Getenv("DATABASE_URL")))
 		if err != nil {
+			fmt.Printf("error connect mongo client: %+v", err)
 			return nil
 		}
 		client = newInstance
@@ -40,7 +42,7 @@ func Close() {
 
 	err := client.Disconnect(ctx)
 	if err != nil {
-		//helper.LogError(err)
+		fmt.Printf("Error closing client: %+v", err)
 	}
 }
 
