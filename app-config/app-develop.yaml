@@ -6,7 +6,7 @@ handlers:
     secure: always
 
 instance_class: F1
-main: ./server
+main: dictate-buddy-api/server
 service: server-transcript
 
 env_variables:
@@ -18,3 +18,7 @@ env_variables:
   NOTION_CLIENT_ID: "512226a1-5545-40e8-801f-86945c8a413e"
   NOTION_CLIENT_SECRET: "secret_B6y3bUyoQNPmX1BHSGN6EhEiHBBXghXxaMojTQItBkX"
   CONNECTOR_REDIRECT_URI: "http://localhost:4000/notion-oauth-callback"
+  NLP_API_KEY: "b0f90ddf31670a24f6c1a85de56d0d8cae9cad3d"
+  GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
+  GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT: "pb-audio-to-transcript"
+  MAX_MESSAGE_PUBSUB: "2"
