@@ -4,7 +4,7 @@ env: standard
 instance_class: F1
 
 service: worker-transcript
-main: dictate-buddy-api/worker
+main: ./worker
 
 env_variables:
   DATABASE_URL: "mongodb+srv://pierrebiver:pRa8WybkQgNzue7K@dictate-buddy-dev.oyjdibx.mongodb.net/dictate-buddy-dev"
@@ -17,4 +17,3 @@ env_variables:
   WORKER_API: "https://worker-transcript-dot-transcript-ai.uc.r.appspot.com"
   NOTION_CLIENT_ID: "512226a1-5545-40e8-801f-86945c8a413e"
   NOTION_CLIENT_SECRET: "secret_B6y3bUyoQNPmX1BHSGN6EhEiHBBXghXxaMojTQItBkX"
-  CONNECTOR_REDIRECT_URI: "http://localhost:4000/notion-oauth-callback"
