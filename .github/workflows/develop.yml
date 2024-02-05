@@ -24,9 +24,9 @@ jobs:
       - name: Deploy server
         uses: 'google-github-actions/deploy-appengine@v2'
         with:
-          deliverables: 'app-develop.yaml'
+          deliverables: 'app-config/app-develop.yaml'
 
       - name: Deploy worker
         uses: 'google-github-actions/deploy-appengine@v2'
         with:
-          deliverables: 'app-worker-develop.yaml'
+          deliverables: 'app-config/app-worker-develop.yaml'
