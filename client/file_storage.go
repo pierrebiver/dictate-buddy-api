@@ -34,5 +34,5 @@ func StorageFileUpload(file multipart.File, fileName string) error {
 
 func GetAudioTranscriptBucketFileURI(fileName string) string {
 	bucketName := os.Getenv("GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT")
-	return fmt.Sprintf("https://storage.googleapis.com/%s/%s", bucketName, fileName)
+	return fmt.Sprintf("https://storage.googleapis.com/%v/%v", bucketName, fileName)
 }

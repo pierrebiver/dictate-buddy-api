@@ -1,0 +1,32 @@
+name: build and deploy develop
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  job_id:
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v1
+
+      - name: Authenticate google
+        uses: 'google-github-actions/auth@v2'
+        with:
+          service_account: 'transcript-service@transcript-ai.iam.gserviceaccount.com'
+          credentials_json: ${{secrets.GOOGLE_APP_CREDENTIALS_DEV}}
+
+      - name: Deploy server
+        uses: 'google-github-actions/deploy-appengine@v2'
+        with:
+          deliverables: 'app-develop.yaml'
+
+      - name: Deploy worker
+        uses: 'google-github-actions/deploy-appengine@v2'
+        with:
+          deliverables: 'app-worker-develop.yaml'
