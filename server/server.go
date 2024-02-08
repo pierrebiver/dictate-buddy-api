@@ -26,6 +26,7 @@ func init() {
 	err := sentry.Init(sentry.ClientOptions{
 		Dsn:         "https://56da5a8b0d5ed71985314c511020b98a@o4506706928795648.ingest.sentry.io/4506706930892800",
 		Environment: os.Getenv("ENVIRONMENT"),
+		ServerName:  "server",
 	})
 	if err != nil {
 		log.Fatalf("sentry.Init: %s", err)

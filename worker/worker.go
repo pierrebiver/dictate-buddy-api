@@ -9,6 +9,7 @@ import (
 	"dictate-buddy-api/repository/connector"
 	"dictate-buddy-api/repository/database"
 	"encoding/json"
+	"github.com/getsentry/sentry-go"
 	_ "github.com/joho/godotenv/autoload"
 	"log"
 	"os"
@@ -16,6 +17,17 @@ import (
 	"sync"
 	"syscall"
 )
+
+func init() {
+	err := sentry.Init(sentry.ClientOptions{
+		Dsn:         "https://56da5a8b0d5ed71985314c511020b98a@o4506706928795648.ingest.sentry.io/4506706930892800",
+		Environment: os.Getenv("ENVIRONMENT"),
+		ServerName:  "worker",
+	})
+	if err != nil {
+		log.Fatalf("sentry.Init: %s", err)
+	}
+}
 
 func main() {
 	sigs := make(chan os.Signal, 1)
