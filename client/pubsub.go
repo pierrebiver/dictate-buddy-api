@@ -4,6 +4,7 @@ import (
 	"cloud.google.com/go/pubsub"
 	"context"
 	"dictate-buddy-api/model"
+	"dictate-buddy-api/utils/errortracking"
 	"encoding/json"
 	"fmt"
 	_ "github.com/joho/godotenv/autoload"
@@ -19,7 +20,7 @@ func init() {
 	var err error
 	PubsubClient, err = pubsub.NewClient(context.Background(), os.Getenv("GOOGLE_CLOUD_PROJECT_ID"))
 	if err != nil {
-		fmt.Printf("pub sub new client: %+v", err)
+		errortracking.Tracker.CaptureError(fmt.Errorf("pub sub new client: %+v", err), nil)
 	}
 	SpeechToProcessTopic = PubsubClient.Topic("speechToProcess")
 	TranscriptionSubscription = PubsubClient.Subscription("transcriptionSubscription")

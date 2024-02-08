@@ -5,6 +5,7 @@ import (
 	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/connector"
+	"dictate-buddy-api/utils/errortracking"
 	"fmt"
 )
 
@@ -62,7 +63,7 @@ func (r *queryResolver) GetConnector(ctx context.Context, connectorType model.No
 func createConnectorOutput(noteConnector connector.NoteConnector) *model.ConnectorOutput {
 	dblist, err := noteConnector.DatabaseList()
 	if err != nil {
-		fmt.Printf("Error getting databse list: %v", err)
+		errortracking.Tracker.CaptureError(fmt.Errorf("Error getting databse list: %v", err), nil)
 	}
 	name := noteConnector.Name()
 	return &model.ConnectorOutput{

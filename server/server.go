@@ -10,6 +10,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/clerkinc/clerk-sdk-go/clerk"
+	"github.com/getsentry/sentry-go"
+	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/go-chi/chi/v5"
 	_ "github.com/joho/godotenv/autoload"
 	"log"
@@ -20,6 +22,16 @@ import (
 
 const defaultPort = "8080"
 
+func init() {
+	err := sentry.Init(sentry.ClientOptions{
+		Dsn:         "https://56da5a8b0d5ed71985314c511020b98a@o4506706928795648.ingest.sentry.io/4506706930892800",
+		Environment: os.Getenv("ENVIRONMENT"),
+	})
+	if err != nil {
+		log.Fatalf("sentry.Init: %s", err)
+	}
+}
+
 func main() {
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -27,20 +39,22 @@ func main() {
 	}
 	r := chi.NewRouter()
 
+	sentryHandler := sentryhttp.New(sentryhttp.Options{})
+
 	r.Use(clerk.WithSessionV2(auth.AuthClient))
 
 	config := graph.Config{Resolvers: &graph.Resolver{}}
 	config.Directives.Authorized = directive.IsAuthenticatedDirective
 
 	graphQLHandler := handler.NewDefaultServer(graph.NewExecutableSchema(config))
-	if os.Getenv("ENVIRONMENT") == "development" {
+	if os.Getenv("ENVIRONMENT") != "production" {
 		graphQLHandler.Use(extension.Introspection{})
 	}
 
 	r.Handle("/", playground.Handler("GraphQL playground", "/graphql"))
-	r.Handle("/graphql", graphQLHandler)
-	r.HandleFunc("/audio-upload", rest.UploadAudio)
-	r.HandleFunc("/notion-oauth-callback", rest.NotionOauthCallback)
+	r.Handle("/graphql", sentryHandler.Handle(graphQLHandler))
+	r.HandleFunc("/audio-upload", sentryHandler.HandleFunc(rest.UploadAudio))
+	r.HandleFunc("/notion-oauth-callback", sentryHandler.HandleFunc(rest.NotionOauthCallback))
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%s", port),
 		// Good practice to set timeouts to avoid Slowloris attacks.

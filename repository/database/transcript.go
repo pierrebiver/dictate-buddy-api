@@ -4,7 +4,7 @@ import (
 	"context"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository"
-	"fmt"
+	"dictate-buddy-api/utils/errortracking"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -100,8 +100,7 @@ func (t TranscriptMongoRepository) Get(id, userId string) (*model.Transcript, er
 	var transcript model.Transcript
 	err := db.Collection(t.CollectionName).FindOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": userId}).Decode(&transcript)
 	if err != nil {
-		fmt.Printf("error: %v", err)
-		return nil, err
+		return nil, errortracking.Tracker.CaptureError(err, nil)
 	}
 
 	return &transcript, nil
@@ -128,16 +127,14 @@ func (t TranscriptMongoRepository) GetMany(skip, take int, userId, filter *strin
 	pipeline := pipeline(filters, skip, take)
 	cursor, err := t.Database.Collection(t.CollectionName).Aggregate(ctx, pipeline)
 	if err != nil {
-		fmt.Printf("error: %v", err)
-		return nil, err
+		return nil, errortracking.Tracker.CaptureError(err, nil)
 	}
 
 	defer cursor.Close(ctx)
 	if cursor.Next(ctx) {
 		err = cursor.Decode(&transcriptWithTotal)
 		if err != nil {
-			fmt.Printf("error decode: %v", err)
-			return nil, err
+			return nil, errortracking.Tracker.CaptureError(err, nil)
 		}
 	}
 
