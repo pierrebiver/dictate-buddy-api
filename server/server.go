@@ -65,6 +65,6 @@ func main() {
 		Handler:      r,
 	}
 
-	log.Printf("Up and running on port: %v ", port)
+	log.Printf("Server up and running on port: %v ", port)
 	log.Fatal(srv.ListenAndServe())
 }

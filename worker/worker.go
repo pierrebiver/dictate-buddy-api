@@ -40,6 +40,8 @@ func main() {
 		done <- true
 	}()
 
+	log.Printf("Worker up and running")
+
 	<-sigs
 	log.Println("Interrupt signal received, shutting down...")
 
