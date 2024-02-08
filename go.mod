@@ -4,7 +4,7 @@ go 1.21.6
 
 require (
 	cloud.google.com/go/pubsub v1.36.1
-	cloud.google.com/go/storage v1.36.0
+	cloud.google.com/go/storage v1.37.0
 	github.com/99designs/gqlgen v0.17.42
 	github.com/clerkinc/clerk-sdk-go v1.49.0
 	github.com/getsentry/sentry-go v0.27.0
