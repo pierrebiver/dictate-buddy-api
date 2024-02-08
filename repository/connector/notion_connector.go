@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
+	"dictate-buddy-api/utils/errortracking"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -180,17 +181,17 @@ func (n NotionConnector) UpdateNote(noteId, content string) error {
 
 	requestBody, err := updateNoteBody(content)
 	if err != nil {
-		return fmt.Errorf("error updateNoteBody Notion: %v", err)
+		return errortracking.Tracker.CaptureError(fmt.Errorf("error updateNoteBody Notion: %v", err), nil)
 	}
 
 	req, err := http.NewRequest("PATCH", url, bytes.NewBuffer(requestBody))
 	if err != nil {
-		return fmt.Errorf("error Update Note request Notion: %v", err)
+		return errortracking.Tracker.CaptureError(fmt.Errorf("error Update Note request Notion: %v", err), nil)
 	}
 
 	resp, err := n.Client.Do(req)
 	if err != nil {
-		return fmt.Errorf("error Update Note send request Notion: %v", err)
+		return errortracking.Tracker.CaptureError(fmt.Errorf("error Update Note send request Notion: %v", err), nil)
 	}
 	defer resp.Body.Close()
 
@@ -255,15 +256,15 @@ func HandleResponse(resp *http.Response) error {
 	if resp.StatusCode != http.StatusOK {
 		body, err := io.ReadAll(resp.Body)
 		if err != nil {
-			return fmt.Errorf("failed to read response body: %v", err)
+			return errortracking.Tracker.CaptureError(fmt.Errorf("failed to read response body: %v", err), nil)
 		}
 
 		var errorResp ErrorResponse
 		if err := json.Unmarshal(body, &errorResp); err != nil {
-			return fmt.Errorf("failed to unmarshal error response: %v", err)
+			return errortracking.Tracker.CaptureError(fmt.Errorf("failed to unmarshal error response: %v", err), nil)
 		}
 
-		return fmt.Errorf("received error with status %v from server: %v", resp.StatusCode, errorResp.Error)
+		return errortracking.Tracker.CaptureError(fmt.Errorf("received error with status %v from server: %v", resp.StatusCode, errorResp.Error), nil)
 	}
 
 	return nil

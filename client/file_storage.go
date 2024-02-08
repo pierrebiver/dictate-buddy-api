@@ -3,6 +3,7 @@ package client
 import (
 	"cloud.google.com/go/storage"
 	"context"
+	"dictate-buddy-api/utils/errortracking"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -14,7 +15,7 @@ func StorageFileUpload(file multipart.File, fileName string) error {
 	ctx := context.Background()
 	client, err := storage.NewClient(ctx)
 	if err != nil {
-		return fmt.Errorf("storage.NewClient: %+v", err)
+		return errortracking.Tracker.CaptureError(err, nil)
 	}
 	defer client.Close()
 
@@ -22,11 +23,11 @@ func StorageFileUpload(file multipart.File, fileName string) error {
 	wc.ChunkSize = 0 // note retries are not supported for chunk size 0.
 
 	if _, err = io.Copy(wc, file); err != nil {
-		return fmt.Errorf("io.Copy: %+v", err)
+		return errortracking.Tracker.CaptureError(err, nil)
 	}
 
 	if err := wc.Close(); err != nil {
-		return fmt.Errorf("Writer.Close: %+v", err)
+		return errortracking.Tracker.CaptureError(err, nil)
 	}
 
 	return nil

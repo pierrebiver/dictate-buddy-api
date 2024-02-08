@@ -3,7 +3,6 @@ package connector
 import (
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
-	"fmt"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"os"
 	"testing"
@@ -30,7 +29,6 @@ func TestMain(m *testing.M) {
 	os.Setenv("DATABASE_NAME", "__test__dictate_buddy_connector")
 
 	_ = database.GetClient().Database(dbName).Drop(nil)
-	fmt.Printf("Hello world")
 	setup()
 
 	exitCode = m.Run()

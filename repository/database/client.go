@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"dictate-buddy-api/utils/errortracking"
 	"fmt"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -28,7 +29,7 @@ func GetClient() *mongo.Client {
 	if client == nil {
 		newInstance, err := mongo.Connect(ctx, options.Client().ApplyURI(os.Getenv("DATABASE_URL")))
 		if err != nil {
-			fmt.Printf("error connect mongo client: %+v", err)
+			errortracking.Tracker.CaptureError(fmt.Errorf("error connect mongo client: %+v", err), nil)
 			return nil
 		}
 		client = newInstance
@@ -42,7 +43,7 @@ func Close() {
 
 	err := client.Disconnect(ctx)
 	if err != nil {
-		fmt.Printf("Error closing client: %+v", err)
+		errortracking.Tracker.CaptureError(fmt.Errorf("Error closing client: %+v", err), nil)
 	}
 }
 
