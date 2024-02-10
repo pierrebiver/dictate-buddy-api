@@ -1,6 +1,7 @@
 package client
 
 import (
+	"github.com/cenkalti/backoff/v4"
 	"github.com/nlpcloud/nlpcloud-go"
 	"net/http"
 	"os"
@@ -21,16 +22,30 @@ func GenerateTitle(text string) string {
 	if text == "" {
 		return "No Title"
 	}
-	summary, _ := summarizeClient.Summarization(nlpcloud.SummarizationParams{
-		Text: text,
-	})
+	operation := func() (nlpcloud.Summarization, error) {
+		result, err := summarizeClient.Summarization(nlpcloud.SummarizationParams{
+			Text: text,
+		})
+		if err != nil {
+			return nlpcloud.Summarization{}, err
+		}
+		return *result, err
+	}
+	summary, _ := backoff.RetryWithData[nlpcloud.Summarization](operation, backoff.NewExponentialBackOff())
 
 	return summary.SummaryText
 }
 
-func Transcribe(url string) string {
-	result, _ := whisperClient.ASR(nlpcloud.ASRParams{
-		URL: &url,
-	})
-	return result.Text
+func Transcribe(url string) (string, error) {
+	operation := func() (nlpcloud.ASR, error) {
+		result, err := whisperClient.ASR(nlpcloud.ASRParams{
+			URL: &url,
+		})
+		if err != nil {
+			return nlpcloud.ASR{}, err
+		}
+		return *result, err
+	}
+	result, err := backoff.RetryWithData[nlpcloud.ASR](operation, backoff.NewExponentialBackOff())
+	return result.Text, err
 }

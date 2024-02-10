@@ -29,7 +29,10 @@ func process(transcriptId, fileName string) error {
 	}
 
 	var err error
-	text := c.Transcribe(c.GetAudioTranscriptBucketFileURI(fileName))
+	text, err := c.Transcribe(c.GetAudioTranscriptBucketFileURI(fileName))
+	if err != nil {
+		return err
+	}
 
 	if err = database.NewTranscriptRepository().UpdateFileStatusTranscribed(transcriptId, fileName); err != nil {
 		return err
