@@ -4,15 +4,15 @@ import (
 	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
-	"log"
+	"dictate-buddy-api/utils/errortracking"
+	"fmt"
 	"time"
 )
 
 func ProcessTranscription(message model.TranscriptionMessage) error {
 	for _, fileName := range message.FileNames {
 		if err := process(message.TranscriptionID, fileName); err != nil {
-			log.Printf("Error processing file %s: %v", fileName, err)
-			return err
+			return errortracking.Tracker.CaptureError(fmt.Errorf("error processing file %s: %v", fileName, err), nil)
 		}
 	}
 

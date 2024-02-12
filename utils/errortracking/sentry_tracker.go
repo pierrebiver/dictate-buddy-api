@@ -3,6 +3,7 @@ package errortracking
 import (
 	"fmt"
 	"github.com/getsentry/sentry-go"
+	"log"
 	"os"
 )
 
@@ -26,4 +27,15 @@ func (s *SentryTracker) CaptureError(err error, tags map[string]string) error {
 
 func NewSentryTracker() TrackerDefinition {
 	return &SentryTracker{}
+}
+
+func InitSentry(serverName string) {
+	err := sentry.Init(sentry.ClientOptions{
+		Dsn:         "https://56da5a8b0d5ed71985314c511020b98a@o4506706928795648.ingest.sentry.io/4506706930892800",
+		Environment: os.Getenv("ENVIRONMENT"),
+		ServerName:  serverName,
+	})
+	if err != nil {
+		log.Fatalf("sentry.Init: %s", err)
+	}
 }
