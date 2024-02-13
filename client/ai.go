@@ -36,12 +36,14 @@ func GenerateTitle(text string) string {
 	return summary.SummaryText
 }
 
-func Transcribe(url string) (string, error) {
+func Transcribe(fileName, id string) (string, error) {
 	operation := func() (nlpcloud.ASR, error) {
+		uri := GetAudioTranscriptBucketFileURI(fileName)
 		result, err := whisperClient.ASR(nlpcloud.ASRParams{
-			URL: &url,
+			URL: &uri,
 		})
 		if err != nil {
+			AddFailedTranscriptionEvent(id, fileName)
 			return nlpcloud.ASR{}, err
 		}
 		return *result, err
