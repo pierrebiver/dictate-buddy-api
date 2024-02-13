@@ -4,7 +4,6 @@ import (
 	"context"
 	"dictate-buddy-api/utils/errortracking"
 	"github.com/axiomhq/axiom-go/axiom"
-	"log"
 	"os"
 )
 
@@ -14,7 +13,7 @@ func init() {
 	var err error
 	eventClient, err = axiom.NewClient()
 	if err != nil {
-		log.Fatalln(err)
+		errortracking.Tracker.CaptureError(err, nil)
 	}
 }
 
