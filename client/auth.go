@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"dictate-buddy-api/utils/errortracking"
 	"os"
 )
 import "github.com/clerkinc/clerk-sdk-go/clerk"
@@ -12,7 +13,7 @@ func init() {
 	var err error
 	AuthClient, err = clerk.NewClient(os.Getenv("CLERK_SECRET_KEY"))
 	if err != nil {
-		// handle error
+		errortracking.Tracker.CaptureError(err, nil)
 	}
 }
 
