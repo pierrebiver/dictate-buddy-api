@@ -25,7 +25,7 @@ jobs:
         uses: 'google-github-actions/deploy-appengine@v2'
         with:
           deliverables: 'app-config/app-develop.yaml'
-          env_vars: |-
+          build_env_vars: |-
             CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY_DEV}}
             DATABASE_URL=${{secrets.DATABASE_URL_DEV}}
             NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
@@ -36,7 +36,7 @@ jobs:
         uses: 'google-github-actions/deploy-appengine@v2'
         with:
           deliverables: 'app-config/app-worker-develop.yaml'
-          env_vars: |-
+          build_env_vars: |-
             CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY_DEV}}
             DATABASE_URL=${{secrets.DATABASE_URL_DEV}}
             NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
