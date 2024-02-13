@@ -25,20 +25,8 @@ jobs:
         uses: 'google-github-actions/deploy-appengine@v2'
         with:
           deliverables: 'app-config/app-develop.yaml'
-          build_env_vars: |-
-            CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY_DEV}}
-            DATABASE_URL=${{secrets.DATABASE_URL_DEV}}
-            NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
-            NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
-            NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
 
       - name: Deploy worker
         uses: 'google-github-actions/deploy-appengine@v2'
         with:
           deliverables: 'app-config/app-worker-develop.yaml'
-          build_env_vars: |-
-            CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY_DEV}}
-            DATABASE_URL=${{secrets.DATABASE_URL_DEV}}
-            NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
-            NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
-            NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
