@@ -11,14 +11,9 @@ service: server-transcript
 
 env_variables:
   DATABASE_NAME: "dictate-buddy-dev"
-  DATABASE_URL: "mongodb+srv://pierrebiver:pRa8WybkQgNzue7K@dictate-buddy-dev.oyjdibx.mongodb.net/dictate-buddy-dev"
   PORT: "8080"
-  CLERK_SECRET_KEY: "sk_test_GWTS5rcAVvQd5PhNFwJ6WrPnZXiyvfZa13Pxdjx5r4"
   WORKER_API: "https://worker-transcript-dot-transcript-ai.uc.r.appspot.com"
-  NOTION_CLIENT_ID: "512226a1-5545-40e8-801f-86945c8a413e"
-  NOTION_CLIENT_SECRET: "secret_B6y3bUyoQNPmX1BHSGN6EhEiHBBXghXxaMojTQItBkX"
   CONNECTOR_REDIRECT_URI: "https://server-transcript-dot-transcript-ai.uc.r.appspot.com/notion-oauth-callback"
-  NLP_API_KEY: "b0f90ddf31670a24f6c1a85de56d0d8cae9cad3d"
   GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
   GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT: "pb-audio-to-transcript"
   MAX_MESSAGE_PUBSUB: "2"
