@@ -31,6 +31,7 @@ jobs:
             NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
             NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
             NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
+            AXIOM_TOKEN=${{secrets.AXIOM_TOKEN}}
 
       - name: Deploy worker
         uses: 'google-github-actions/deploy-appengine@v2'
@@ -42,3 +43,4 @@ jobs:
             NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
             NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
             NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
+            AXIOM_TOKEN=${{secrets.AXIOM_TOKEN}}
