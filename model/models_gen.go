@@ -46,6 +46,28 @@ type Mutation struct {
 type Query struct {
 }
 
+type SubscriptionSettings struct {
+	SubscribedAt       *time.Time         `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
+	RenewalDate        *time.Time         `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
+	FreeCredit         int                `json:"freeCredit" bson:"freeCredit,omitempty"`
+	SubscriptionCredit int                `json:"subscriptionCredit" bson:"subscriptionCredit,omitempty"`
+	ExtraCredit        int                `json:"extraCredit" bson:"extraCredit,omitempty"`
+	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
+	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
+	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
+}
+
+type SubscriptionSettingsInput struct {
+	SubscribedAt       *time.Time         `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
+	RenewalDate        *time.Time         `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
+	FreeCredit         *int               `json:"freeCredit,omitempty" bson:"freeCredit,omitempty"`
+	SubscriptionCredit *int               `json:"subscriptionCredit,omitempty" bson:"subscriptionCredit,omitempty"`
+	ExtraCredit        *int               `json:"extraCredit,omitempty" bson:"extraCredit,omitempty"`
+	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
+	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
+	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
+}
+
 type Transcript struct {
 	CreatedAt         time.Time             `json:"createdAt" bson:"createdAt,omitempty"`
 	DurationInSeconds *float64              `json:"durationInSeconds,omitempty" bson:"durationInSeconds,omitempty"`
@@ -84,11 +106,12 @@ type TranscriptionSegment struct {
 }
 
 type User struct {
-	CreatedAt time.Time `json:"createdAt" bson:"createdAt,omitempty"`
-	Email     string    `json:"email" bson:"email,omitempty"`
-	FirstName string    `json:"firstName" bson:"firstName,omitempty"`
-	ID        string    `json:"id" bson:"_id,omitempty"`
-	LastName  string    `json:"lastName" bson:"lastName,omitempty"`
+	CreatedAt            time.Time             `json:"createdAt" bson:"createdAt,omitempty"`
+	Email                string                `json:"email" bson:"email,omitempty"`
+	FirstName            string                `json:"firstName" bson:"firstName,omitempty"`
+	ID                   string                `json:"id" bson:"_id,omitempty"`
+	LastName             string                `json:"lastName" bson:"lastName,omitempty"`
+	SubscriptionSettings *SubscriptionSettings `json:"subscriptionSettings,omitempty" bson:"subscriptionSettings,omitempty"`
 }
 
 type NoteConnectorType string
@@ -127,6 +150,131 @@ func (e *NoteConnectorType) UnmarshalGQL(v interface{}) error {
 }
 
 func (e NoteConnectorType) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+type Store string
+
+const (
+	StoreAppStore  Store = "APP_STORE"
+	StorePlayStore Store = "PLAY_STORE"
+)
+
+var AllStore = []Store{
+	StoreAppStore,
+	StorePlayStore,
+}
+
+func (e Store) IsValid() bool {
+	switch e {
+	case StoreAppStore, StorePlayStore:
+		return true
+	}
+	return false
+}
+
+func (e Store) String() string {
+	return string(e)
+}
+
+func (e *Store) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Store(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Store", str)
+	}
+	return nil
+}
+
+func (e Store) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+type SubscriptionPlan string
+
+const (
+	SubscriptionPlanPro SubscriptionPlan = "PRO"
+)
+
+var AllSubscriptionPlan = []SubscriptionPlan{
+	SubscriptionPlanPro,
+}
+
+func (e SubscriptionPlan) IsValid() bool {
+	switch e {
+	case SubscriptionPlanPro:
+		return true
+	}
+	return false
+}
+
+func (e SubscriptionPlan) String() string {
+	return string(e)
+}
+
+func (e *SubscriptionPlan) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = SubscriptionPlan(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid SubscriptionPlan", str)
+	}
+	return nil
+}
+
+func (e SubscriptionPlan) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+type SubscriptionStatus string
+
+const (
+	SubscriptionStatusNotSubscribed SubscriptionStatus = "NOT_SUBSCRIBED"
+	SubscriptionStatusActive        SubscriptionStatus = "ACTIVE"
+	SubscriptionStatusCanceled      SubscriptionStatus = "CANCELED"
+	SubscriptionStatusExpired       SubscriptionStatus = "EXPIRED"
+)
+
+var AllSubscriptionStatus = []SubscriptionStatus{
+	SubscriptionStatusNotSubscribed,
+	SubscriptionStatusActive,
+	SubscriptionStatusCanceled,
+	SubscriptionStatusExpired,
+}
+
+func (e SubscriptionStatus) IsValid() bool {
+	switch e {
+	case SubscriptionStatusNotSubscribed, SubscriptionStatusActive, SubscriptionStatusCanceled, SubscriptionStatusExpired:
+		return true
+	}
+	return false
+}
+
+func (e SubscriptionStatus) String() string {
+	return string(e)
+}
+
+func (e *SubscriptionStatus) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = SubscriptionStatus(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid SubscriptionStatus", str)
+	}
+	return nil
+}
+
+func (e SubscriptionStatus) MarshalGQL(w io.Writer) {
 	fmt.Fprint(w, strconv.Quote(e.String()))
 }
 

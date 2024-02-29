@@ -110,4 +110,43 @@ type User {
   firstName: String!
   id: String!
   lastName: String!
+  subscriptionSettings: SubscriptionSettings
+}
+
+type SubscriptionSettings {
+  subscribedAt: Time
+  renewalDate: Time
+  freeCredit: Int!
+  subscriptionCredit: Int!
+  extraCredit: Int!
+  plan: SubscriptionPlan
+  store: Store
+  status: SubscriptionStatus!
+}
+
+input SubscriptionSettingsInput {
+  subscribedAt: Time
+  renewalDate: Time
+  freeCredit: Int
+  subscriptionCredit: Int
+  extraCredit: Int
+  plan: SubscriptionPlan
+  store: Store
+  status: SubscriptionStatus!
+}
+
+enum SubscriptionPlan {
+  PRO
+}
+
+enum Store {
+  APP_STORE
+  PLAY_STORE
+}
+
+enum SubscriptionStatus {
+  NOT_SUBSCRIBED
+  ACTIVE
+  CANCELED
+  EXPIRED
 }

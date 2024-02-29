@@ -13,12 +13,14 @@ func TestTranscriptMongoRepository_Create(t *testing.T) {
 		Database:       db,
 		CollectionName: "TestTranscriptMongoRepository_Create",
 	}
-	transcript, err := transcriptRepository.Create("user123")
+	userId := "user123"
+	transcript, err := transcriptRepository.Create(userId)
 	if err != nil {
 		t.Errorf("Error creating transcript: %v", err)
 	}
 
 	assert.NotNil(t, transcript)
+	assert.Equal(t, userId, transcript.UserID)
 }
 
 func TestTranscriptMongoRepository_AddFileUrl(t *testing.T) {

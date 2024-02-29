@@ -10,8 +10,9 @@ type ConnectorRepository interface {
 
 type UserRepository interface {
 	Get(id string) (*model.User, error)
-	Create(email, lastName, firstName, id string) error
+	Create(email, firstName, lastName, id string) error
 	Delete(id string) error
+	UpdateSubscription(id string, subscription model.SubscriptionSettingsInput) error
 }
 
 type TranscriptRepository interface {

@@ -89,6 +89,17 @@ type ComplexityRoot struct {
 		User               func(childComplexity int) int
 	}
 
+	SubscriptionSettings struct {
+		ExtraCredit        func(childComplexity int) int
+		FreeCredit         func(childComplexity int) int
+		Plan               func(childComplexity int) int
+		RenewalDate        func(childComplexity int) int
+		Status             func(childComplexity int) int
+		Store              func(childComplexity int) int
+		SubscribedAt       func(childComplexity int) int
+		SubscriptionCredit func(childComplexity int) int
+	}
+
 	Transcript struct {
 		CreatedAt         func(childComplexity int) int
 		DurationInSeconds func(childComplexity int) int
@@ -127,11 +138,12 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		CreatedAt func(childComplexity int) int
-		Email     func(childComplexity int) int
-		FirstName func(childComplexity int) int
-		ID        func(childComplexity int) int
-		LastName  func(childComplexity int) int
+		CreatedAt            func(childComplexity int) int
+		Email                func(childComplexity int) int
+		FirstName            func(childComplexity int) int
+		ID                   func(childComplexity int) int
+		LastName             func(childComplexity int) int
+		SubscriptionSettings func(childComplexity int) int
 	}
 }
 
@@ -397,6 +409,62 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Query.User(childComplexity), true
 
+	case "SubscriptionSettings.extraCredit":
+		if e.complexity.SubscriptionSettings.ExtraCredit == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.ExtraCredit(childComplexity), true
+
+	case "SubscriptionSettings.freeCredit":
+		if e.complexity.SubscriptionSettings.FreeCredit == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.FreeCredit(childComplexity), true
+
+	case "SubscriptionSettings.plan":
+		if e.complexity.SubscriptionSettings.Plan == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.Plan(childComplexity), true
+
+	case "SubscriptionSettings.renewalDate":
+		if e.complexity.SubscriptionSettings.RenewalDate == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.RenewalDate(childComplexity), true
+
+	case "SubscriptionSettings.status":
+		if e.complexity.SubscriptionSettings.Status == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.Status(childComplexity), true
+
+	case "SubscriptionSettings.store":
+		if e.complexity.SubscriptionSettings.Store == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.Store(childComplexity), true
+
+	case "SubscriptionSettings.subscribedAt":
+		if e.complexity.SubscriptionSettings.SubscribedAt == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.SubscribedAt(childComplexity), true
+
+	case "SubscriptionSettings.subscriptionCredit":
+		if e.complexity.SubscriptionSettings.SubscriptionCredit == nil {
+			break
+		}
+
+		return e.complexity.SubscriptionSettings.SubscriptionCredit(childComplexity), true
+
 	case "Transcript.createdAt":
 		if e.complexity.Transcript.CreatedAt == nil {
 			break
@@ -586,6 +654,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.User.LastName(childComplexity), true
 
+	case "User.subscriptionSettings":
+		if e.complexity.User.SubscriptionSettings == nil {
+			break
+		}
+
+		return e.complexity.User.SubscriptionSettings(childComplexity), true
+
 	}
 	return 0, false
 }
@@ -596,6 +671,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
 		ec.unmarshalInputAudioFileObjectEqualityInput,
 		ec.unmarshalInputConnectorInput,
+		ec.unmarshalInputSubscriptionSettingsInput,
 	)
 	first := true
 
@@ -805,8 +881,46 @@ type User {
   firstName: String!
   id: String!
   lastName: String!
+  subscriptionSettings: SubscriptionSettings
 }
-`, BuiltIn: false},
+
+type SubscriptionSettings {
+  subscribedAt: Time
+  renewalDate: Time
+  freeCredit: Int!
+  subscriptionCredit: Int!
+  extraCredit: Int!
+  plan: SubscriptionPlan
+  store: Store
+  status: SubscriptionStatus!
+}
+
+input SubscriptionSettingsInput {
+  subscribedAt: Time
+  renewalDate: Time
+  freeCredit: Int
+  subscriptionCredit: Int
+  extraCredit: Int
+  plan: SubscriptionPlan
+  store: Store
+  status: SubscriptionStatus!
+}
+
+enum SubscriptionPlan {
+  PRO
+}
+
+enum Store {
+  APP_STORE
+  PLAY_STORE
+}
+
+enum SubscriptionStatus {
+  NOT_SUBSCRIBED
+  ACTIVE
+  CANCELED
+  EXPIRED
+}`, BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -2703,6 +2817,8 @@ func (ec *executionContext) fieldContext_Query_user(ctx context.Context, field g
 				return ec.fieldContext_User_id(ctx, field)
 			case "lastName":
 				return ec.fieldContext_User_lastName(ctx, field)
+			case "subscriptionSettings":
+				return ec.fieldContext_User_subscriptionSettings(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type User", field.Name)
 		},
@@ -2834,6 +2950,346 @@ func (ec *executionContext) fieldContext_Query___schema(ctx context.Context, fie
 				return ec.fieldContext___Schema_directives(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type __Schema", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_subscribedAt(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_subscribedAt(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.SubscribedAt, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*time.Time)
+	fc.Result = res
+	return ec.marshalOTime2ᚖtimeᚐTime(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_subscribedAt(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_renewalDate(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_renewalDate(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.RenewalDate, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*time.Time)
+	fc.Result = res
+	return ec.marshalOTime2ᚖtimeᚐTime(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_renewalDate(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_freeCredit(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_freeCredit(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.FreeCredit, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_freeCredit(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_subscriptionCredit(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_subscriptionCredit(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.SubscriptionCredit, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_subscriptionCredit(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_extraCredit(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_extraCredit(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ExtraCredit, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_extraCredit(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_plan(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_plan(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Plan, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*model.SubscriptionPlan)
+	fc.Result = res
+	return ec.marshalOSubscriptionPlan2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionPlan(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_plan(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type SubscriptionPlan does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_store(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_store(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Store, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*model.Store)
+	fc.Result = res
+	return ec.marshalOStore2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStore(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_store(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Store does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SubscriptionSettings_status(ctx context.Context, field graphql.CollectedField, obj *model.SubscriptionSettings) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SubscriptionSettings_status(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Status, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(model.SubscriptionStatus)
+	fc.Result = res
+	return ec.marshalNSubscriptionStatus2dictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SubscriptionSettings_status(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SubscriptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type SubscriptionStatus does not have child fields")
 		},
 	}
 	return fc, nil
@@ -4058,6 +4514,65 @@ func (ec *executionContext) fieldContext_User_lastName(ctx context.Context, fiel
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _User_subscriptionSettings(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_User_subscriptionSettings(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.SubscriptionSettings, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*model.SubscriptionSettings)
+	fc.Result = res
+	return ec.marshalOSubscriptionSettings2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionSettings(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_User_subscriptionSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "User",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "subscribedAt":
+				return ec.fieldContext_SubscriptionSettings_subscribedAt(ctx, field)
+			case "renewalDate":
+				return ec.fieldContext_SubscriptionSettings_renewalDate(ctx, field)
+			case "freeCredit":
+				return ec.fieldContext_SubscriptionSettings_freeCredit(ctx, field)
+			case "subscriptionCredit":
+				return ec.fieldContext_SubscriptionSettings_subscriptionCredit(ctx, field)
+			case "extraCredit":
+				return ec.fieldContext_SubscriptionSettings_extraCredit(ctx, field)
+			case "plan":
+				return ec.fieldContext_SubscriptionSettings_plan(ctx, field)
+			case "store":
+				return ec.fieldContext_SubscriptionSettings_store(ctx, field)
+			case "status":
+				return ec.fieldContext_SubscriptionSettings_status(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type SubscriptionSettings", field.Name)
 		},
 	}
 	return fc, nil
@@ -5911,6 +6426,82 @@ func (ec *executionContext) unmarshalInputConnectorInput(ctx context.Context, ob
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputSubscriptionSettingsInput(ctx context.Context, obj interface{}) (model.SubscriptionSettingsInput, error) {
+	var it model.SubscriptionSettingsInput
+	asMap := map[string]interface{}{}
+	for k, v := range obj.(map[string]interface{}) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"subscribedAt", "renewalDate", "freeCredit", "subscriptionCredit", "extraCredit", "plan", "store", "status"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "subscribedAt":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("subscribedAt"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.SubscribedAt = data
+		case "renewalDate":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("renewalDate"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.RenewalDate = data
+		case "freeCredit":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("freeCredit"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.FreeCredit = data
+		case "subscriptionCredit":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("subscriptionCredit"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.SubscriptionCredit = data
+		case "extraCredit":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("extraCredit"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExtraCredit = data
+		case "plan":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("plan"))
+			data, err := ec.unmarshalOSubscriptionPlan2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionPlan(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Plan = data
+		case "store":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("store"))
+			data, err := ec.unmarshalOStore2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStore(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Store = data
+		case "status":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
+			data, err := ec.unmarshalNSubscriptionStatus2dictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Status = data
+		}
+	}
+
+	return it, nil
+}
+
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
@@ -6341,6 +6932,68 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 	return out
 }
 
+var subscriptionSettingsImplementors = []string{"SubscriptionSettings"}
+
+func (ec *executionContext) _SubscriptionSettings(ctx context.Context, sel ast.SelectionSet, obj *model.SubscriptionSettings) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, subscriptionSettingsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SubscriptionSettings")
+		case "subscribedAt":
+			out.Values[i] = ec._SubscriptionSettings_subscribedAt(ctx, field, obj)
+		case "renewalDate":
+			out.Values[i] = ec._SubscriptionSettings_renewalDate(ctx, field, obj)
+		case "freeCredit":
+			out.Values[i] = ec._SubscriptionSettings_freeCredit(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "subscriptionCredit":
+			out.Values[i] = ec._SubscriptionSettings_subscriptionCredit(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "extraCredit":
+			out.Values[i] = ec._SubscriptionSettings_extraCredit(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plan":
+			out.Values[i] = ec._SubscriptionSettings_plan(ctx, field, obj)
+		case "store":
+			out.Values[i] = ec._SubscriptionSettings_store(ctx, field, obj)
+		case "status":
+			out.Values[i] = ec._SubscriptionSettings_status(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var transcriptImplementors = []string{"Transcript"}
 
 func (ec *executionContext) _Transcript(ctx context.Context, sel ast.SelectionSet, obj *model.Transcript) graphql.Marshaler {
@@ -6645,6 +7298,8 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "subscriptionSettings":
+			out.Values[i] = ec._User_subscriptionSettings(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -7189,6 +7844,16 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNSubscriptionStatus2dictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx context.Context, v interface{}) (model.SubscriptionStatus, error) {
+	var res model.SubscriptionStatus
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNSubscriptionStatus2dictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx context.Context, sel ast.SelectionSet, v model.SubscriptionStatus) graphql.Marshaler {
+	return v
 }
 
 func (ec *executionContext) unmarshalNTime2timeᚐTime(ctx context.Context, v interface{}) (time.Time, error) {
@@ -7786,6 +8451,38 @@ func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel as
 	return graphql.WrapContextMarshaler(ctx, res)
 }
 
+func (ec *executionContext) unmarshalOInt2ᚖint(ctx context.Context, v interface{}) (*int, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalInt(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOInt2ᚖint(ctx context.Context, sel ast.SelectionSet, v *int) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	res := graphql.MarshalInt(*v)
+	return res
+}
+
+func (ec *executionContext) unmarshalOStore2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStore(ctx context.Context, v interface{}) (*model.Store, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.Store)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOStore2ᚖdictateᚑbuddyᚑapiᚋmodelᚐStore(ctx context.Context, sel ast.SelectionSet, v *model.Store) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
 func (ec *executionContext) unmarshalOString2ᚖstring(ctx context.Context, v interface{}) (*string, error) {
 	if v == nil {
 		return nil, nil
@@ -7799,6 +8496,45 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 		return graphql.Null
 	}
 	res := graphql.MarshalString(*v)
+	return res
+}
+
+func (ec *executionContext) unmarshalOSubscriptionPlan2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionPlan(ctx context.Context, v interface{}) (*model.SubscriptionPlan, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.SubscriptionPlan)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOSubscriptionPlan2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionPlan(ctx context.Context, sel ast.SelectionSet, v *model.SubscriptionPlan) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) marshalOSubscriptionSettings2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionSettings(ctx context.Context, sel ast.SelectionSet, v *model.SubscriptionSettings) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._SubscriptionSettings(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOTime2ᚖtimeᚐTime(ctx context.Context, v interface{}) (*time.Time, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalTime(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOTime2ᚖtimeᚐTime(ctx context.Context, sel ast.SelectionSet, v *time.Time) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	res := graphql.MarshalTime(*v)
 	return res
 }
 
