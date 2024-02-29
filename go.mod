@@ -10,7 +10,7 @@ require (
 	github.com/cenkalti/backoff/v4 v4.2.1
 	github.com/clerkinc/clerk-sdk-go v1.49.0
 	github.com/getsentry/sentry-go v0.27.0
-	github.com/go-chi/chi/v5 v5.0.11
+	github.com/go-chi/chi/v5 v5.0.12
 	github.com/joho/godotenv v1.5.1
 	github.com/nlpcloud/nlpcloud-go v1.1.48
 	github.com/stretchr/testify v1.8.4
