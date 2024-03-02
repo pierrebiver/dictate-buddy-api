@@ -43,14 +43,14 @@ type DatabaseType struct {
 type Mutation struct {
 }
 
-type Query struct {
-}
-
-type SubscriptionDetails struct {
+type ProductDetails struct {
 	ID        primitive.ObjectID `json:"id" bson:"_id,omitempty"`
-	Plan      SubscriptionPlan   `json:"plan" bson:"plan,omitempty"`
+	Plan      *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
 	Credit    int                `json:"credit" bson:"credit,omitempty"`
 	ProductID string             `json:"productId" bson:"productId,omitempty"`
+}
+
+type Query struct {
 }
 
 type Transcript struct {

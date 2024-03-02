@@ -34,8 +34,8 @@ type TranscriptSegmentRepository interface {
 	Exist(fileName string) bool
 }
 
-type SubscriptionRepository interface {
-	Get(productId string) (*model.SubscriptionDetails, error)
+type ProductRepository interface {
+	Get(productId string) (*model.ProductDetails, error)
 }
 
 // FIXME Golang does not support generic in interface, for now we won't use this but its no big deal

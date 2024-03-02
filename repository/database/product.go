@@ -10,27 +10,27 @@ import (
 	"time"
 )
 
-type SubscriptionMongoRepository struct {
+type ProductMongoRepository struct {
 	Database       *mongo.Database
 	CollectionName string
 }
 
-func NewSubscriptionRepository() repository.SubscriptionRepository {
-	return SubscriptionMongoRepository{
+func NewProductRepository() repository.ProductRepository {
+	return ProductMongoRepository{
 		Database:       GetDatabase(),
-		CollectionName: "Subscription",
+		CollectionName: "Product",
 	}
 }
 
-func (s SubscriptionMongoRepository) Get(productId string) (*model.SubscriptionDetails, error) {
+func (s ProductMongoRepository) Get(productId string) (*model.ProductDetails, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := s.Database
 
-	var subscription model.SubscriptionDetails
-	err := db.Collection(s.CollectionName).FindOne(ctx, bson.M{"productId": productId}).Decode(&subscription)
+	var productDetails model.ProductDetails
+	err := db.Collection(s.CollectionName).FindOne(ctx, bson.M{"productId": productId}).Decode(&productDetails)
 	if err != nil {
 		return nil, errortracking.Tracker.CaptureError(err, nil)
 	}
 
-	return &subscription, nil
+	return &productDetails, nil
 }

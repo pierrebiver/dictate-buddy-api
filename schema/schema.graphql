@@ -104,9 +104,9 @@ type TranscriptionSegment {
   transcriptId: ObjectID!
 }
 
-type SubscriptionDetails {
+type ProductDetails {
   id: ObjectID!
-  plan: SubscriptionPlan!
+  plan: SubscriptionPlan
   credit: Int!
   productId: String!
 }
