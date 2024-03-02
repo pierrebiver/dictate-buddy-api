@@ -39,7 +39,7 @@ func (u UserMongoRepository) Create(email, firstName, lastName, id string) error
 	db := u.Database
 
 	defaultFreeCredit := 10
-	subscriptionSettings := model.SubscriptionSettings{
+	subscriptionSettings := model.UserSubscriptionSettings{
 		SubscribedAt:       nil,
 		RenewalDate:        nil,
 		FreeCredit:         defaultFreeCredit,
@@ -68,7 +68,7 @@ func (u UserMongoRepository) Delete(id string) error {
 	return err
 }
 
-func (u UserMongoRepository) UpdateSubscription(id string, subscription model.SubscriptionSettingsInput) error {
+func (u UserMongoRepository) UpdateSubscription(id string, subscription model.UserSubscriptionSettingsInput) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
 	updateFields := bson.M{}

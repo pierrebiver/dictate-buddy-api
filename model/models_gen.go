@@ -46,26 +46,11 @@ type Mutation struct {
 type Query struct {
 }
 
-type SubscriptionSettings struct {
-	SubscribedAt       *time.Time         `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
-	RenewalDate        *time.Time         `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
-	FreeCredit         int                `json:"freeCredit" bson:"freeCredit,omitempty"`
-	SubscriptionCredit int                `json:"subscriptionCredit" bson:"subscriptionCredit,omitempty"`
-	ExtraCredit        int                `json:"extraCredit" bson:"extraCredit,omitempty"`
-	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
-	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
-	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
-}
-
-type SubscriptionSettingsInput struct {
-	SubscribedAt       *time.Time         `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
-	RenewalDate        *time.Time         `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
-	FreeCredit         *int               `json:"freeCredit,omitempty" bson:"freeCredit,omitempty"`
-	SubscriptionCredit *int               `json:"subscriptionCredit,omitempty" bson:"subscriptionCredit,omitempty"`
-	ExtraCredit        *int               `json:"extraCredit,omitempty" bson:"extraCredit,omitempty"`
-	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
-	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
-	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
+type SubscriptionDetails struct {
+	ID        primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	Plan      SubscriptionPlan   `json:"plan" bson:"plan,omitempty"`
+	Credit    int                `json:"credit" bson:"credit,omitempty"`
+	ProductID string             `json:"productId" bson:"productId,omitempty"`
 }
 
 type Transcript struct {
@@ -106,12 +91,34 @@ type TranscriptionSegment struct {
 }
 
 type User struct {
-	CreatedAt            time.Time             `json:"createdAt" bson:"createdAt,omitempty"`
-	Email                string                `json:"email" bson:"email,omitempty"`
-	FirstName            string                `json:"firstName" bson:"firstName,omitempty"`
-	ID                   string                `json:"id" bson:"_id,omitempty"`
-	LastName             string                `json:"lastName" bson:"lastName,omitempty"`
-	SubscriptionSettings *SubscriptionSettings `json:"subscriptionSettings,omitempty" bson:"subscriptionSettings,omitempty"`
+	CreatedAt            time.Time                 `json:"createdAt" bson:"createdAt,omitempty"`
+	Email                string                    `json:"email" bson:"email,omitempty"`
+	FirstName            string                    `json:"firstName" bson:"firstName,omitempty"`
+	ID                   string                    `json:"id" bson:"_id,omitempty"`
+	LastName             string                    `json:"lastName" bson:"lastName,omitempty"`
+	SubscriptionSettings *UserSubscriptionSettings `json:"subscriptionSettings,omitempty" bson:"subscriptionSettings,omitempty"`
+}
+
+type UserSubscriptionSettings struct {
+	SubscribedAt       *time.Time         `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
+	RenewalDate        *time.Time         `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
+	FreeCredit         int                `json:"freeCredit" bson:"freeCredit,omitempty"`
+	SubscriptionCredit int                `json:"subscriptionCredit" bson:"subscriptionCredit,omitempty"`
+	ExtraCredit        int                `json:"extraCredit" bson:"extraCredit,omitempty"`
+	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
+	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
+	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
+}
+
+type UserSubscriptionSettingsInput struct {
+	SubscribedAt       *time.Time         `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
+	RenewalDate        *time.Time         `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
+	FreeCredit         *int               `json:"freeCredit,omitempty" bson:"freeCredit,omitempty"`
+	SubscriptionCredit *int               `json:"subscriptionCredit,omitempty" bson:"subscriptionCredit,omitempty"`
+	ExtraCredit        *int               `json:"extraCredit,omitempty" bson:"extraCredit,omitempty"`
+	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
+	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
+	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
 }
 
 type NoteConnectorType string

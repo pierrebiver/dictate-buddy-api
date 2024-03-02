@@ -104,16 +104,23 @@ type TranscriptionSegment {
   transcriptId: ObjectID!
 }
 
+type SubscriptionDetails {
+  id: ObjectID!
+  plan: SubscriptionPlan!
+  credit: Int!
+  productId: String!
+}
+
 type User {
   createdAt: Time!
   email: String!
   firstName: String!
   id: String!
   lastName: String!
-  subscriptionSettings: SubscriptionSettings
+  subscriptionSettings: UserSubscriptionSettings
 }
 
-type SubscriptionSettings {
+type UserSubscriptionSettings {
   subscribedAt: Time
   renewalDate: Time
   freeCredit: Int!
@@ -124,7 +131,7 @@ type SubscriptionSettings {
   status: SubscriptionStatus!
 }
 
-input SubscriptionSettingsInput {
+input UserSubscriptionSettingsInput {
   subscribedAt: Time
   renewalDate: Time
   freeCredit: Int

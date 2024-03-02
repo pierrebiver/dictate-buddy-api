@@ -78,7 +78,7 @@ func TestUserMongoRepository_UpdateSubscription(t *testing.T) {
 	extraCredit := 300
 	subscriptionPlan := model.SubscriptionPlanPro
 	store := model.StoreAppStore
-	activeSubscription := model.SubscriptionSettingsInput{
+	activeSubscription := model.UserSubscriptionSettingsInput{
 		SubscribedAt:       &now,
 		RenewalDate:        &now,
 		SubscriptionCredit: &subscriptionCredit,
@@ -100,7 +100,7 @@ func TestUserMongoRepository_UpdateSubscription(t *testing.T) {
 	assert.Equal(t, store, *user.SubscriptionSettings.Store)
 	assert.Equal(t, model.SubscriptionStatusActive, user.SubscriptionSettings.Status)
 
-	cancelSubscription := model.SubscriptionSettingsInput{
+	cancelSubscription := model.UserSubscriptionSettingsInput{
 		Status: model.SubscriptionStatusCanceled,
 	}
 	err = userRepository.UpdateSubscription(user.ID, cancelSubscription)

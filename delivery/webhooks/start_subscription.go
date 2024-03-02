@@ -2,11 +2,13 @@ package webhooks
 
 import (
 	"dictate-buddy-api/model"
+	"dictate-buddy-api/repository/database"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"time"
 )
 
 func StartSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Request) {
@@ -28,8 +30,25 @@ func StartSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error parsing JSON body", http.StatusBadRequest)
 		return
 	}
+	subscriptionDetails, err := database.NewSubscriptionRepository().Get(payload.Event.ProductID)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Cannot find product ID %v", payload.Event.ProductID), http.StatusBadRequest)
+	}
+	renewalDate := time.UnixMilli(payload.Event.ExpirationAtMs)
+	subscriptionSettings := model.UserSubscriptionSettingsInput{
+		RenewalDate:        &renewalDate,
+		SubscriptionCredit: &subscriptionDetails.Credit,
+		Status:             model.SubscriptionStatusActive, Plan: &subscriptionDetails.Plan}
 
-	// update user by setting credit, renewal date, plan type
+	if payload.Event.Type == "INITIAL_PURCHASE" {
+		subscribedAt := time.UnixMilli(payload.Event.PurchasedAtMs)
+		subscriptionSettings.SubscribedAt = &subscribedAt
+	}
+
+	err = database.NewUserRepository().UpdateSubscription(payload.Event.AppUserID, subscriptionSettings)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Cannot update subscription with product ID %v and user ID: %v", payload.Event.ProductID, payload.Event.AppUserID), http.StatusBadRequest)
+	}
 
 	w.WriteHeader(http.StatusOK)
 }
