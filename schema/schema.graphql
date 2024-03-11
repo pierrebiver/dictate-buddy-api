@@ -45,10 +45,11 @@ type Mutation {
   updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
+  createReport(description: String!, reportType: ReportType!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
-#  EVERNOTE
+  #  EVERNOTE
   NOTION
 }
 
@@ -129,6 +130,19 @@ type UserSubscriptionSettings {
   plan: SubscriptionPlan
   store: Store
   status: SubscriptionStatus!
+}
+
+type Report {
+  id: ObjectID!
+  createdAt: Time!
+  reportType: ReportType!
+  description: String!
+  userId: String!
+}
+
+enum ReportType {
+  Bug
+  Feature
 }
 
 input UserSubscriptionSettingsInput {

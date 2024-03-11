@@ -53,6 +53,14 @@ type ProductDetails struct {
 type Query struct {
 }
 
+type Report struct {
+	ID          primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	CreatedAt   time.Time          `json:"createdAt" bson:"createdAt,omitempty"`
+	ReportType  ReportType         `json:"reportType" bson:"reportType,omitempty"`
+	Description string             `json:"description" bson:"description,omitempty"`
+	UserID      string             `json:"userId" bson:"userId,omitempty"`
+}
+
 type Transcript struct {
 	CreatedAt         time.Time             `json:"createdAt" bson:"createdAt,omitempty"`
 	DurationInSeconds *float64              `json:"durationInSeconds,omitempty" bson:"durationInSeconds,omitempty"`
@@ -157,6 +165,47 @@ func (e *NoteConnectorType) UnmarshalGQL(v interface{}) error {
 }
 
 func (e NoteConnectorType) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+type ReportType string
+
+const (
+	ReportTypeBug     ReportType = "Bug"
+	ReportTypeFeature ReportType = "Feature"
+)
+
+var AllReportType = []ReportType{
+	ReportTypeBug,
+	ReportTypeFeature,
+}
+
+func (e ReportType) IsValid() bool {
+	switch e {
+	case ReportTypeBug, ReportTypeFeature:
+		return true
+	}
+	return false
+}
+
+func (e ReportType) String() string {
+	return string(e)
+}
+
+func (e *ReportType) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = ReportType(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid ReportType", str)
+	}
+	return nil
+}
+
+func (e ReportType) MarshalGQL(w io.Writer) {
 	fmt.Fprint(w, strconv.Quote(e.String()))
 }
 

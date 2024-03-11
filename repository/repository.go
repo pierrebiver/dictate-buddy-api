@@ -38,6 +38,10 @@ type ProductRepository interface {
 	Get(productId string) (*model.ProductDetails, error)
 }
 
+type ReportRepository interface {
+	Create(userId, description string, reportType model.ReportType) error
+}
+
 // FIXME Golang does not support generic in interface, for now we won't use this but its no big deal
 //type NoteConnector interface {
 //	Create(response model.NoteConnector) error
