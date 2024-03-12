@@ -12,7 +12,7 @@ require (
 	github.com/getsentry/sentry-go v0.27.0
 	github.com/go-chi/chi/v5 v5.0.12
 	github.com/joho/godotenv v1.5.1
-	github.com/nlpcloud/nlpcloud-go v1.1.48
+	github.com/nlpcloud/nlpcloud-go v1.1.50
 	github.com/stretchr/testify v1.8.4
 	github.com/vektah/gqlparser v1.3.1
 	github.com/vektah/gqlparser/v2 v2.5.11
