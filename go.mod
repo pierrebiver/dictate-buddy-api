@@ -4,7 +4,7 @@ go 1.21.6
 
 require (
 	cloud.google.com/go/pubsub v1.37.0
-	cloud.google.com/go/storage v1.38.0
+	cloud.google.com/go/storage v1.39.1
 	github.com/99designs/gqlgen v0.17.42
 	github.com/axiomhq/axiom-go v0.17.2
 	github.com/cenkalti/backoff/v4 v4.2.1
