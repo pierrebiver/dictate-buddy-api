@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func StartSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Request) {
+func RenewUnCancelSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	payload, err := getEvent(w, r)
 	if err != nil {
 		return
@@ -30,11 +30,6 @@ func StartSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 	if payload.Event.Type != "UNCANCELLATION" {
 		userSubscriptionSettings.SubscriptionCredit = &subscriptionDetails.Credit
-	}
-
-	if payload.Event.Type == "INITIAL_PURCHASE" {
-		subscribedAt := time.UnixMilli(payload.Event.PurchasedAtMs)
-		userSubscriptionSettings.SubscribedAt = &subscribedAt
 	}
 
 	err = database.NewUserRepository().UpdateSubscription(payload.Event.AppUserID, userSubscriptionSettings)

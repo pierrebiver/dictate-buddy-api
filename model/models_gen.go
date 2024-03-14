@@ -293,6 +293,7 @@ type SubscriptionStatus string
 
 const (
 	SubscriptionStatusNotSubscribed SubscriptionStatus = "NOT_SUBSCRIBED"
+	SubscriptionStatusToBeValidated SubscriptionStatus = "TO_BE_VALIDATED"
 	SubscriptionStatusActive        SubscriptionStatus = "ACTIVE"
 	SubscriptionStatusCanceled      SubscriptionStatus = "CANCELED"
 	SubscriptionStatusExpired       SubscriptionStatus = "EXPIRED"
@@ -300,6 +301,7 @@ const (
 
 var AllSubscriptionStatus = []SubscriptionStatus{
 	SubscriptionStatusNotSubscribed,
+	SubscriptionStatusToBeValidated,
 	SubscriptionStatusActive,
 	SubscriptionStatusCanceled,
 	SubscriptionStatusExpired,
@@ -307,7 +309,7 @@ var AllSubscriptionStatus = []SubscriptionStatus{
 
 func (e SubscriptionStatus) IsValid() bool {
 	switch e {
-	case SubscriptionStatusNotSubscribed, SubscriptionStatusActive, SubscriptionStatusCanceled, SubscriptionStatusExpired:
+	case SubscriptionStatusNotSubscribed, SubscriptionStatusToBeValidated, SubscriptionStatusActive, SubscriptionStatusCanceled, SubscriptionStatusExpired:
 		return true
 	}
 	return false

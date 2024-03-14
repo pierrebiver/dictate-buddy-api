@@ -8,7 +8,8 @@ import (
 func RevenueCatWebhooksRouter(r chi.Router) {
 	sentryHandler := sentryhttp.New(sentryhttp.Options{})
 
-	r.Post("/start_subscription", sentryHandler.HandleFunc(StartSubscriptionWebhookHandler))
+	r.Post("/validate_start_subscription", sentryHandler.HandleFunc(ValidateStartSubscriptionWebhookHandler))
+	r.Post("/renew_uncancel_subscription", sentryHandler.HandleFunc(RenewUnCancelSubscriptionWebhookHandler))
 	r.Post("/cancel_subscription", sentryHandler.HandleFunc(CancelSubscriptionWebhookHandler))
 	r.Post("/expire_subscription", sentryHandler.HandleFunc(ExpireSubscriptionWebhookHandler))
 	r.Post("/single_purchase", sentryHandler.HandleFunc(SinglePurchaseWebhookHandler))
