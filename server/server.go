@@ -4,6 +4,7 @@ import (
 	auth "dictate-buddy-api/client"
 	graph "dictate-buddy-api/delivery/my-graphql"
 	"dictate-buddy-api/delivery/rest"
+	"dictate-buddy-api/delivery/webhooks"
 	"dictate-buddy-api/directive"
 	"dictate-buddy-api/utils/errortracking"
 	"fmt"
@@ -49,6 +50,7 @@ func main() {
 	r.Handle("/graphql", sentryHandler.Handle(graphQLHandler))
 	r.HandleFunc("/audio-upload", sentryHandler.HandleFunc(rest.UploadAudio))
 	r.HandleFunc("/notion-oauth-callback", sentryHandler.HandleFunc(rest.NotionOauthCallback))
+	r.Route("/revenuecat-webhook", webhooks.RevenueCatWebhooksRouter)
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%s", port),
 		// Good practice to set timeouts to avoid Slowloris attacks.
