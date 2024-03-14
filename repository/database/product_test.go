@@ -14,15 +14,15 @@ func TestProductMongoRepository_Get(t *testing.T) {
 	}
 	plan := model.SubscriptionPlanPro
 	s := model.ProductDetails{
-		ID:        primitive.NewObjectID(),
-		Plan:      &plan,
-		Credit:    150,
-		ProductID: "test.product.id",
+		ID:            primitive.NewObjectID(),
+		Plan:          &plan,
+		Credit:        150,
+		EntitlementID: "test.entitlement.id",
 	}
 	_, err := productMongoRepository.Database.Collection(productMongoRepository.CollectionName).InsertOne(nil, &s)
 	assert.NoError(t, err)
 
-	actualProduct, err := productMongoRepository.Get(s.ProductID)
+	actualProduct, err := productMongoRepository.Get(s.EntitlementID)
 	assert.NoError(t, err)
 
 	assert.Equal(t, s, *actualProduct)
