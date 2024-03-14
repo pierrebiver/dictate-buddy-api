@@ -44,10 +44,10 @@ type Mutation struct {
 }
 
 type ProductDetails struct {
-	ID        primitive.ObjectID `json:"id" bson:"_id,omitempty"`
-	Plan      *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
-	Credit    int                `json:"credit" bson:"credit,omitempty"`
-	ProductID string             `json:"productId" bson:"productId,omitempty"`
+	ID            primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	Plan          *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
+	Credit        int                `json:"credit" bson:"credit,omitempty"`
+	EntitlementID string             `json:"entitlementId" bson:"entitlementId,omitempty"`
 }
 
 type Query struct {

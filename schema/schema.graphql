@@ -46,7 +46,7 @@ type Mutation {
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
   createReport(description: String!, reportType: ReportType!): Boolean! @authorized
-  startUserSubscription(productId: String!): Boolean! @authorized
+  startUserSubscription(entitlementId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
@@ -110,7 +110,7 @@ type ProductDetails {
   id: ObjectID!
   plan: SubscriptionPlan
   credit: Int!
-  productId: String!
+  entitlementId: String!
 }
 
 type User {

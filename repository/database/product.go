@@ -27,7 +27,7 @@ func (s ProductMongoRepository) Get(productId string) (*model.ProductDetails, er
 	db := s.Database
 
 	var productDetails model.ProductDetails
-	err := db.Collection(s.CollectionName).FindOne(ctx, bson.M{"productId": productId}).Decode(&productDetails)
+	err := db.Collection(s.CollectionName).FindOne(ctx, bson.M{"entitlementId": productId}).Decode(&productDetails)
 	if err != nil {
 		return nil, errortracking.Tracker.CaptureError(err, nil)
 	}

@@ -75,7 +75,7 @@ type ComplexityRoot struct {
 		DeleteConnector       func(childComplexity int, connectorID string, connectorType model.NoteConnectorType) int
 		DeleteTranscript      func(childComplexity int, transcriptID string) int
 		DeleteUser            func(childComplexity int) int
-		StartUserSubscription func(childComplexity int, productID string) int
+		StartUserSubscription func(childComplexity int, entitlementID string) int
 		TriggerTranscription  func(childComplexity int, connectors []*model.ConnectorInput, transcriptID string) int
 		UpdateConnectorName   func(childComplexity int, connectorType model.NoteConnectorType, connectorID string, name string) int
 		UpdateDefaultDatabase func(childComplexity int, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) int
@@ -83,10 +83,10 @@ type ComplexityRoot struct {
 	}
 
 	ProductDetails struct {
-		Credit    func(childComplexity int) int
-		ID        func(childComplexity int) int
-		Plan      func(childComplexity int) int
-		ProductID func(childComplexity int) int
+		Credit        func(childComplexity int) int
+		EntitlementID func(childComplexity int) int
+		ID            func(childComplexity int) int
+		Plan          func(childComplexity int) int
 	}
 
 	Query struct {
@@ -175,7 +175,7 @@ type MutationResolver interface {
 	UpdateConnectorName(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, name string) (bool, error)
 	UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error)
 	CreateReport(ctx context.Context, description string, reportType model.ReportType) (bool, error)
-	StartUserSubscription(ctx context.Context, productID string) (bool, error)
+	StartUserSubscription(ctx context.Context, entitlementID string) (bool, error)
 }
 type QueryResolver interface {
 	Connectors(ctx context.Context) ([]*model.ConnectorOutput, error)
@@ -340,7 +340,7 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 			return 0, false
 		}
 
-		return e.complexity.Mutation.StartUserSubscription(childComplexity, args["productId"].(string)), true
+		return e.complexity.Mutation.StartUserSubscription(childComplexity, args["entitlementId"].(string)), true
 
 	case "Mutation.triggerTranscription":
 		if e.complexity.Mutation.TriggerTranscription == nil {
@@ -397,6 +397,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.ProductDetails.Credit(childComplexity), true
 
+	case "ProductDetails.entitlementId":
+		if e.complexity.ProductDetails.EntitlementID == nil {
+			break
+		}
+
+		return e.complexity.ProductDetails.EntitlementID(childComplexity), true
+
 	case "ProductDetails.id":
 		if e.complexity.ProductDetails.ID == nil {
 			break
@@ -410,13 +417,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.ProductDetails.Plan(childComplexity), true
-
-	case "ProductDetails.productId":
-		if e.complexity.ProductDetails.ProductID == nil {
-			break
-		}
-
-		return e.complexity.ProductDetails.ProductID(childComplexity), true
 
 	case "Query.connectors":
 		if e.complexity.Query.Connectors == nil {
@@ -923,7 +923,7 @@ type Mutation {
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
   createReport(description: String!, reportType: ReportType!): Boolean! @authorized
-  startUserSubscription(productId: String!): Boolean! @authorized
+  startUserSubscription(entitlementId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
@@ -987,7 +987,7 @@ type ProductDetails {
   id: ObjectID!
   plan: SubscriptionPlan
   credit: Int!
-  productId: String!
+  entitlementId: String!
 }
 
 type User {
@@ -1166,14 +1166,14 @@ func (ec *executionContext) field_Mutation_startUserSubscription_args(ctx contex
 	var err error
 	args := map[string]interface{}{}
 	var arg0 string
-	if tmp, ok := rawArgs["productId"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("productId"))
+	if tmp, ok := rawArgs["entitlementId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("entitlementId"))
 		arg0, err = ec.unmarshalNString2string(ctx, tmp)
 		if err != nil {
 			return nil, err
 		}
 	}
-	args["productId"] = arg0
+	args["entitlementId"] = arg0
 	return args, nil
 }
 
@@ -2584,7 +2584,7 @@ func (ec *executionContext) _Mutation_startUserSubscription(ctx context.Context,
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		directive0 := func(rctx context.Context) (interface{}, error) {
 			ctx = rctx // use context from middleware stack in children
-			return ec.resolvers.Mutation().StartUserSubscription(rctx, fc.Args["productId"].(string))
+			return ec.resolvers.Mutation().StartUserSubscription(rctx, fc.Args["entitlementId"].(string))
 		}
 		directive1 := func(ctx context.Context) (interface{}, error) {
 			if ec.directives.Authorized == nil {
@@ -2773,8 +2773,8 @@ func (ec *executionContext) fieldContext_ProductDetails_credit(ctx context.Conte
 	return fc, nil
 }
 
-func (ec *executionContext) _ProductDetails_productId(ctx context.Context, field graphql.CollectedField, obj *model.ProductDetails) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_ProductDetails_productId(ctx, field)
+func (ec *executionContext) _ProductDetails_entitlementId(ctx context.Context, field graphql.CollectedField, obj *model.ProductDetails) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ProductDetails_entitlementId(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -2787,7 +2787,7 @@ func (ec *executionContext) _ProductDetails_productId(ctx context.Context, field
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.ProductID, nil
+		return obj.EntitlementID, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2804,7 +2804,7 @@ func (ec *executionContext) _ProductDetails_productId(ctx context.Context, field
 	return ec.marshalNString2string(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_ProductDetails_productId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_ProductDetails_entitlementId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "ProductDetails",
 		Field:      field,
@@ -7498,8 +7498,8 @@ func (ec *executionContext) _ProductDetails(ctx context.Context, sel ast.Selecti
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "productId":
-			out.Values[i] = ec._ProductDetails_productId(ctx, field, obj)
+		case "entitlementId":
+			out.Values[i] = ec._ProductDetails_entitlementId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
