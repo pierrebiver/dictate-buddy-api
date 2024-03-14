@@ -45,10 +45,11 @@ type Mutation {
   updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
+  createReport(description: String!, reportType: ReportType!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
-#  EVERNOTE
+  #  EVERNOTE
   NOTION
 }
 
@@ -104,10 +105,69 @@ type TranscriptionSegment {
   transcriptId: ObjectID!
 }
 
+type ProductDetails {
+  id: ObjectID!
+  plan: SubscriptionPlan
+  credit: Int!
+  productId: String!
+}
+
 type User {
   createdAt: Time!
   email: String!
   firstName: String!
   id: String!
   lastName: String!
+  subscriptionSettings: UserSubscriptionSettings
+}
+
+type UserSubscriptionSettings {
+  subscribedAt: Time
+  renewalDate: Time
+  freeCredit: Int!
+  subscriptionCredit: Int!
+  extraCredit: Int!
+  plan: SubscriptionPlan
+  store: Store
+  status: SubscriptionStatus!
+}
+
+type Report {
+  id: ObjectID!
+  createdAt: Time!
+  reportType: ReportType!
+  description: String!
+  userId: String!
+}
+
+enum ReportType {
+  Bug
+  Feature
+}
+
+input UserSubscriptionSettingsInput {
+  subscribedAt: Time
+  renewalDate: Time
+  freeCredit: Int
+  subscriptionCredit: Int
+  extraCredit: Int
+  plan: SubscriptionPlan
+  store: Store
+  status: SubscriptionStatus!
+}
+
+enum SubscriptionPlan {
+  PRO
+}
+
+enum Store {
+  APP_STORE
+  PLAY_STORE
+}
+
+enum SubscriptionStatus {
+  NOT_SUBSCRIBED
+  ACTIVE
+  CANCELED
+  EXPIRED
 }

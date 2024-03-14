@@ -34,16 +34,28 @@ func (u UserMongoRepository) Get(id string) (*model.User, error) {
 	return &user, nil
 }
 
-func (u UserMongoRepository) Create(email, lastName, firstName, id string) error {
+func (u UserMongoRepository) Create(email, firstName, lastName, id string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := u.Database
 
+	defaultFreeCredit := 10
+	subscriptionSettings := model.UserSubscriptionSettings{
+		SubscribedAt:       nil,
+		RenewalDate:        nil,
+		FreeCredit:         defaultFreeCredit,
+		SubscriptionCredit: 0,
+		ExtraCredit:        0,
+		Plan:               nil,
+		Status:             model.SubscriptionStatusNotSubscribed,
+	}
+
 	user := model.User{
-		CreatedAt: time.Now(),
-		Email:     email,
-		FirstName: firstName,
-		ID:        id,
-		LastName:  lastName,
+		CreatedAt:            time.Now(),
+		Email:                email,
+		FirstName:            firstName,
+		ID:                   id,
+		LastName:             lastName,
+		SubscriptionSettings: &subscriptionSettings,
 	}
 	_, err := db.Collection(u.CollectionName).InsertOne(ctx, user)
 	return err
@@ -53,5 +65,40 @@ func (u UserMongoRepository) Delete(id string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
 	_, err := u.Database.Collection(u.CollectionName).DeleteOne(ctx, bson.M{"_id": id})
+	return err
+}
+
+func (u UserMongoRepository) UpdateSubscription(id string, subscription model.UserSubscriptionSettingsInput) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	updateFields := bson.M{}
+	if subscription.SubscribedAt != nil {
+		updateFields["subscriptionSettings.subscribedAt"] = subscription.SubscribedAt
+	}
+	if subscription.RenewalDate != nil {
+		updateFields["subscriptionSettings.renewalDate"] = subscription.RenewalDate
+	}
+	if subscription.FreeCredit != nil {
+		updateFields["subscriptionSettings.freeCredit"] = subscription.FreeCredit
+	}
+	if subscription.SubscriptionCredit != nil {
+		updateFields["subscriptionSettings.subscriptionCredit"] = subscription.SubscriptionCredit
+	}
+	if subscription.ExtraCredit != nil {
+		updateFields["subscriptionSettings.extraCredit"] = subscription.ExtraCredit
+	}
+	if subscription.Plan != nil {
+		updateFields["subscriptionSettings.plan"] = subscription.Plan
+	}
+	if subscription.Store != nil {
+		updateFields["subscriptionSettings.store"] = subscription.Store
+	}
+
+	updateFields["subscriptionSettings.status"] = subscription.Status
+
+	update := bson.M{"$set": updateFields}
+
+	filter := bson.M{"_id": id}
+	_, err := u.Database.Collection(u.CollectionName).UpdateOne(ctx, filter, update)
 	return err
 }

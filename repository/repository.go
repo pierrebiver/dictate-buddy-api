@@ -10,8 +10,9 @@ type ConnectorRepository interface {
 
 type UserRepository interface {
 	Get(id string) (*model.User, error)
-	Create(email, lastName, firstName, id string) error
+	Create(email, firstName, lastName, id string) error
 	Delete(id string) error
+	UpdateSubscription(id string, subscription model.UserSubscriptionSettingsInput) error
 }
 
 type TranscriptRepository interface {
@@ -31,6 +32,14 @@ type TranscriptSegmentRepository interface {
 	GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error)
 	Count(transcriptId string) int64
 	Exist(fileName string) bool
+}
+
+type ProductRepository interface {
+	Get(productId string) (*model.ProductDetails, error)
+}
+
+type ReportRepository interface {
+	Create(userId, description string, reportType model.ReportType) error
 }
 
 // FIXME Golang does not support generic in interface, for now we won't use this but its no big deal

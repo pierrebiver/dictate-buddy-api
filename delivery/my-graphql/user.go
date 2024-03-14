@@ -10,7 +10,7 @@ import (
 var userRepository = database.NewUserRepository()
 
 func (r *mutationResolver) CreateUser(ctx context.Context, email string, firstName string, lastName string, userID string) (bool, error) {
-	err := userRepository.Create(email, lastName, firstName, userID)
+	err := userRepository.Create(email, firstName, lastName, userID)
 	return true, err
 }
 
