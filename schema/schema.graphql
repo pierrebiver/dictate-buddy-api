@@ -46,6 +46,7 @@ type Mutation {
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
   createReport(description: String!, reportType: ReportType!): Boolean! @authorized
+  startUserSubscription(productId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
@@ -167,6 +168,7 @@ enum Store {
 
 enum SubscriptionStatus {
   NOT_SUBSCRIBED
+  TO_BE_VALIDATED
   ACTIVE
   CANCELED
   EXPIRED

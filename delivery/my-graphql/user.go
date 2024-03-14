@@ -5,6 +5,8 @@ import (
 	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
+	"dictate-buddy-api/utils/errortracking"
+	"time"
 )
 
 var userRepository = database.NewUserRepository()
@@ -23,4 +25,23 @@ func (r *mutationResolver) DeleteUser(ctx context.Context) (bool, error) {
 func (r *queryResolver) User(ctx context.Context) (*model.User, error) {
 	userId := c.GetUserIdFromContext(ctx)
 	return userRepository.Get(userId)
+}
+
+func (r *mutationResolver) StartUserSubscription(ctx context.Context, productID string) (bool, error) {
+	userId := c.GetUserIdFromContext(ctx)
+
+	subscriptionDetails, err := database.NewProductRepository().Get(productID)
+	if err != nil {
+		errortracking.Tracker.CaptureError(err, map[string]string{"productId": productID, "userId": userId})
+		return false, err
+	}
+
+	now := time.Now()
+	subscription := model.UserSubscriptionSettingsInput{
+		SubscribedAt:       &now,
+		SubscriptionCredit: &subscriptionDetails.Credit,
+		Plan:               subscriptionDetails.Plan,
+		Status:             model.SubscriptionStatusToBeValidated,
+	}
+	return true, userRepository.UpdateSubscription(userId, subscription)
 }
