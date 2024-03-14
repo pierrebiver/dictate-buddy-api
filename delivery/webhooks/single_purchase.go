@@ -3,6 +3,7 @@ package webhooks
 import (
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
+	"dictate-buddy-api/utils/errortracking"
 	"fmt"
 	"net/http"
 )
@@ -15,7 +16,9 @@ func SinglePurchaseWebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 	productDetails, err := database.NewProductRepository().Get(payload.Event.ProductID)
 	if err != nil {
+		errortracking.Tracker.CaptureError(err, map[string]string{"productId": payload.Event.ProductID, "userId": payload.Event.AppUserID})
 		http.Error(w, fmt.Sprintf("Cannot find product ID %v", payload.Event.ProductID), http.StatusBadRequest)
+		return
 	}
 
 	userSubscriptionSettings := model.UserSubscriptionSettingsInput{
@@ -24,7 +27,9 @@ func SinglePurchaseWebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 	err = database.NewUserRepository().UpdateSubscription(payload.Event.AppUserID, userSubscriptionSettings)
 	if err != nil {
+		errortracking.Tracker.CaptureError(err, map[string]string{"productId": payload.Event.ProductID, "userId": payload.Event.AppUserID})
 		http.Error(w, fmt.Sprintf("Cannot update subscription with product ID %v and user ID: %v", payload.Event.ProductID, payload.Event.AppUserID), http.StatusBadRequest)
+		return
 	}
 
 	w.WriteHeader(http.StatusOK)
