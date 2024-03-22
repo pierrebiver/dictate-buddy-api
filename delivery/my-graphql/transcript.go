@@ -5,7 +5,6 @@ import (
 	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
-	"fmt"
 )
 
 var transcriptRepository = database.NewTranscriptRepository()
@@ -26,7 +25,7 @@ func (r *mutationResolver) DeleteTranscript(ctx context.Context, transcriptID st
 
 func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
-	fmt.Printf(transcriptID)
+
 	transcript, _ := transcriptRepository.Get(transcriptID, userId)
 	if err := c.PublishTranscriptMessage(*transcript, connectors); err != nil {
 		return false, err
