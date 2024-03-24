@@ -38,11 +38,11 @@ func (u UserMongoRepository) Create(email, firstName, lastName, id string) error
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := u.Database
 
-	defaultFreeCredit := 10
+	defaultFreeCreditInSeconds := 10 * 60
 	subscriptionSettings := model.UserSubscriptionSettings{
 		SubscribedAt:       nil,
 		RenewalDate:        nil,
-		FreeCredit:         defaultFreeCredit,
+		FreeCredit:         defaultFreeCreditInSeconds,
 		SubscriptionCredit: 0,
 		ExtraCredit:        0,
 		Plan:               nil,

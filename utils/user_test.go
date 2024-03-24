@@ -4,6 +4,7 @@ import (
 	"dictate-buddy-api/model"
 	"github.com/stretchr/testify/assert"
 	"testing"
+	"time"
 )
 
 func TestHasEnoughCredits_No(t *testing.T) {
@@ -79,4 +80,25 @@ func TestDeductZero(t *testing.T) {
 	assert.Equal(t, 10, *input.FreeCredit, "FreeCredit should remain unchanged")
 	assert.Equal(t, 20, *input.SubscriptionCredit, "SubscriptionCredit should remain unchanged")
 	assert.Equal(t, 30, *input.ExtraCredit, "ExtraCredit should remain unchanged")
+}
+
+func TestIsUserSubscribed(t *testing.T) {
+	now := time.Now()
+
+	futureRenewalDate := now.Add(24 * time.Hour)
+	userSubscribed := model.UserSubscriptionSettings{
+		RenewalDate: &futureRenewalDate,
+	}
+	assert.True(t, IsUserSubscribed(userSubscribed), "Expected user to be considered subscribed")
+
+	pastRenewalDate := now.Add(-24 * time.Hour) // 1 day in the past
+	userNotSubscribed := model.UserSubscriptionSettings{
+		RenewalDate: &pastRenewalDate,
+	}
+	assert.False(t, IsUserSubscribed(userNotSubscribed), "Expected user to not be considered subscribed")
+
+	userRenewalDateNil := model.UserSubscriptionSettings{
+		RenewalDate: nil,
+	}
+	assert.False(t, IsUserSubscribed(userRenewalDateNil), "Expected user to not be considered subscribed with nil renewal date")
 }

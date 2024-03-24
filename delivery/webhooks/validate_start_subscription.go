@@ -6,6 +6,7 @@ import (
 	"dictate-buddy-api/utils/errortracking"
 	"fmt"
 	"net/http"
+	"time"
 )
 
 // We use a webhook to validate that user indeed made a purchase through revenuecat to prevent fraud
@@ -15,8 +16,10 @@ func ValidateStartSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	renewalDate := time.UnixMilli(payload.Event.ExpirationAtMs)
 	userSubscriptionSettings := model.UserSubscriptionSettingsInput{
-		Status: model.SubscriptionStatusActive,
+		RenewalDate: &renewalDate,
+		Status:      model.SubscriptionStatusActive,
 	}
 
 	err = database.NewUserRepository().UpdateSubscription(payload.Event.AppUserID, userSubscriptionSettings)

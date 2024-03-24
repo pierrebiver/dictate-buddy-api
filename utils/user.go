@@ -2,14 +2,23 @@ package utils
 
 import (
 	"dictate-buddy-api/model"
+	"time"
 )
+
+func IsUserSubscribed(userSettings model.UserSubscriptionSettings) bool {
+	return userSettings.RenewalDate != nil && userSettings.RenewalDate.After(time.Now())
+}
 
 func HasEnoughCredits(subscriptionSettings model.UserSubscriptionSettings, durationInMinutes int) bool {
 	totalCredits := subscriptionSettings.SubscriptionCredit + subscriptionSettings.ExtraCredit + subscriptionSettings.FreeCredit
 	return totalCredits >= durationInMinutes
 }
 
-func DeductCredits(subscriptionSettings model.UserSubscriptionSettings, durationInMinutes int) model.UserSubscriptionSettingsInput {
+func HasNotEnoughCredits(subscriptionSettings model.UserSubscriptionSettings, durationInMinutes int) bool {
+	return !HasEnoughCredits(subscriptionSettings, durationInMinutes)
+}
+
+func DeductCredits(subscriptionSettings model.UserSubscriptionSettings, durationInSeconds int) model.UserSubscriptionSettingsInput {
 	input := model.UserSubscriptionSettingsInput{
 		Status:             subscriptionSettings.Status,
 		FreeCredit:         &subscriptionSettings.FreeCredit,
@@ -17,12 +26,12 @@ func DeductCredits(subscriptionSettings model.UserSubscriptionSettings, duration
 		ExtraCredit:        &subscriptionSettings.ExtraCredit,
 	}
 
-	durationInMinutes = deductFromCredit(input.FreeCredit, durationInMinutes)
-	if durationInMinutes > 0 {
-		durationInMinutes = deductFromCredit(input.SubscriptionCredit, durationInMinutes)
+	durationInSeconds = deductFromCredit(input.FreeCredit, durationInSeconds)
+	if durationInSeconds > 0 {
+		durationInSeconds = deductFromCredit(input.SubscriptionCredit, durationInSeconds)
 	}
-	if durationInMinutes > 0 {
-		deductFromCredit(input.ExtraCredit, durationInMinutes)
+	if durationInSeconds > 0 {
+		deductFromCredit(input.ExtraCredit, durationInSeconds)
 	}
 
 	return input
