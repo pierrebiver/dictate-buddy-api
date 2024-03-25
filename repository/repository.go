@@ -36,6 +36,7 @@ type TranscriptSegmentRepository interface {
 
 type ProductRepository interface {
 	Get(entitlementId string) (*model.ProductDetails, error)
+	GetAll() ([]*model.ProductDetails, error)
 }
 
 type ReportRepository interface {

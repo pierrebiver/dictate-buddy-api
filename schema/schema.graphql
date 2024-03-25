@@ -61,6 +61,8 @@ type Query {
   transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount! @authorized
   transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount! @authorized
   user: User! @authorized
+  products: [ProductDetails!]!
+  getFreeCreditAmountInSeconds: Int!
 }
 
 type Transcript {
