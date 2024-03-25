@@ -113,6 +113,7 @@ type ProductDetails {
   plan: SubscriptionPlan
   credit: Int!
   entitlementId: String!
+  packageId: String!
 }
 
 type User {

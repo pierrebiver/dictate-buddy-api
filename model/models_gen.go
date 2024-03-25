@@ -48,6 +48,7 @@ type ProductDetails struct {
 	Plan          *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
 	Credit        int                `json:"credit" bson:"credit,omitempty"`
 	EntitlementID string             `json:"entitlementId" bson:"entitlementId,omitempty"`
+	PackageID     string             `json:"packageId" bson:"packageId,omitempty"`
 }
 
 type Query struct {

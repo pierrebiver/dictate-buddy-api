@@ -86,6 +86,7 @@ type ComplexityRoot struct {
 		Credit        func(childComplexity int) int
 		EntitlementID func(childComplexity int) int
 		ID            func(childComplexity int) int
+		PackageID     func(childComplexity int) int
 		Plan          func(childComplexity int) int
 	}
 
@@ -414,6 +415,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.ProductDetails.ID(childComplexity), true
+
+	case "ProductDetails.packageId":
+		if e.complexity.ProductDetails.PackageID == nil {
+			break
+		}
+
+		return e.complexity.ProductDetails.PackageID(childComplexity), true
 
 	case "ProductDetails.plan":
 		if e.complexity.ProductDetails.Plan == nil {
@@ -1008,6 +1016,7 @@ type ProductDetails {
   plan: SubscriptionPlan
   credit: Int!
   entitlementId: String!
+  packageId: String!
 }
 
 type User {
@@ -2844,6 +2853,50 @@ func (ec *executionContext) fieldContext_ProductDetails_entitlementId(ctx contex
 	return fc, nil
 }
 
+func (ec *executionContext) _ProductDetails_packageId(ctx context.Context, field graphql.CollectedField, obj *model.ProductDetails) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ProductDetails_packageId(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.PackageID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_ProductDetails_packageId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProductDetails",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_connectors(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Query_connectors(ctx, field)
 	if err != nil {
@@ -3391,6 +3444,8 @@ func (ec *executionContext) fieldContext_Query_products(ctx context.Context, fie
 				return ec.fieldContext_ProductDetails_credit(ctx, field)
 			case "entitlementId":
 				return ec.fieldContext_ProductDetails_entitlementId(ctx, field)
+			case "packageId":
+				return ec.fieldContext_ProductDetails_packageId(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type ProductDetails", field.Name)
 		},
@@ -7628,6 +7683,11 @@ func (ec *executionContext) _ProductDetails(ctx context.Context, sel ast.Selecti
 			}
 		case "entitlementId":
 			out.Values[i] = ec._ProductDetails_entitlementId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "packageId":
+			out.Values[i] = ec._ProductDetails_packageId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
