@@ -7,7 +7,7 @@ require (
 	cloud.google.com/go/storage v1.39.1
 	github.com/99designs/gqlgen v0.17.45
 	github.com/axiomhq/axiom-go v0.17.2
-	github.com/cenkalti/backoff/v4 v4.2.1
+	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/clerkinc/clerk-sdk-go v1.49.0
 	github.com/getsentry/sentry-go v0.27.0
 	github.com/go-chi/chi/v5 v5.0.12
