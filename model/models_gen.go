@@ -48,6 +48,7 @@ type ProductDetails struct {
 	Plan          *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
 	Credit        int                `json:"credit" bson:"credit,omitempty"`
 	EntitlementID string             `json:"entitlementId" bson:"entitlementId,omitempty"`
+	PackageID     string             `json:"packageId" bson:"packageId,omitempty"`
 }
 
 type Query struct {
@@ -63,7 +64,7 @@ type Report struct {
 
 type Transcript struct {
 	CreatedAt         time.Time             `json:"createdAt" bson:"createdAt,omitempty"`
-	DurationInSeconds *float64              `json:"durationInSeconds,omitempty" bson:"durationInSeconds,omitempty"`
+	DurationInSeconds *int                  `json:"durationInSeconds,omitempty" bson:"durationInSeconds,omitempty"`
 	Exporter          []*TranscriptExporter `json:"exporter" bson:"exporter,omitempty"`
 	Files             []*AudioFile          `json:"files" bson:"files,omitempty"`
 	ID                primitive.ObjectID    `json:"id" bson:"_id,omitempty"`
@@ -104,7 +105,7 @@ type User struct {
 	FirstName            string                    `json:"firstName" bson:"firstName,omitempty"`
 	ID                   string                    `json:"id" bson:"_id,omitempty"`
 	LastName             string                    `json:"lastName" bson:"lastName,omitempty"`
-	SubscriptionSettings *UserSubscriptionSettings `json:"subscriptionSettings,omitempty" bson:"subscriptionSettings,omitempty"`
+	SubscriptionSettings *UserSubscriptionSettings `json:"subscriptionSettings" bson:"subscriptionSettings,omitempty"`
 }
 
 type UserSubscriptionSettings struct {
@@ -127,6 +128,51 @@ type UserSubscriptionSettingsInput struct {
 	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
 	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
 	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
+}
+
+type CreditCheckStatus string
+
+const (
+	CreditCheckStatusFreePlanNotEnoughCredit   CreditCheckStatus = "FREE_PLAN_NOT_ENOUGH_CREDIT"
+	CreditCheckStatusSubscribedNotEnoughCredit CreditCheckStatus = "SUBSCRIBED_NOT_ENOUGH_CREDIT"
+	CreditCheckStatusSuccess                   CreditCheckStatus = "SUCCESS"
+	CreditCheckStatusFailed                    CreditCheckStatus = "FAILED"
+)
+
+var AllCreditCheckStatus = []CreditCheckStatus{
+	CreditCheckStatusFreePlanNotEnoughCredit,
+	CreditCheckStatusSubscribedNotEnoughCredit,
+	CreditCheckStatusSuccess,
+	CreditCheckStatusFailed,
+}
+
+func (e CreditCheckStatus) IsValid() bool {
+	switch e {
+	case CreditCheckStatusFreePlanNotEnoughCredit, CreditCheckStatusSubscribedNotEnoughCredit, CreditCheckStatusSuccess, CreditCheckStatusFailed:
+		return true
+	}
+	return false
+}
+
+func (e CreditCheckStatus) String() string {
+	return string(e)
+}
+
+func (e *CreditCheckStatus) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = CreditCheckStatus(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid CreditCheckStatus", str)
+	}
+	return nil
+}
+
+func (e CreditCheckStatus) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 type NoteConnectorType string

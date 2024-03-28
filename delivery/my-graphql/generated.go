@@ -86,16 +86,19 @@ type ComplexityRoot struct {
 		Credit        func(childComplexity int) int
 		EntitlementID func(childComplexity int) int
 		ID            func(childComplexity int) int
+		PackageID     func(childComplexity int) int
 		Plan          func(childComplexity int) int
 	}
 
 	Query struct {
-		Connectors         func(childComplexity int) int
-		GetConnector       func(childComplexity int, connectorType model.NoteConnectorType, connectorID string) int
-		GetTranscript      func(childComplexity int, id string) int
-		TranscriptSegments func(childComplexity int, skip int, take int, transcriptID string) int
-		Transcripts        func(childComplexity int, filter *string, skip int, take int) int
-		User               func(childComplexity int) int
+		Connectors                   func(childComplexity int) int
+		GetConnector                 func(childComplexity int, connectorType model.NoteConnectorType, connectorID string) int
+		GetFreeCreditAmountInSeconds func(childComplexity int) int
+		GetTranscript                func(childComplexity int, id string) int
+		Products                     func(childComplexity int) int
+		TranscriptSegments           func(childComplexity int, skip int, take int, transcriptID string) int
+		Transcripts                  func(childComplexity int, filter *string, skip int, take int) int
+		User                         func(childComplexity int) int
 	}
 
 	Report struct {
@@ -170,7 +173,7 @@ type MutationResolver interface {
 	DeleteConnector(ctx context.Context, connectorID string, connectorType model.NoteConnectorType) (bool, error)
 	DeleteTranscript(ctx context.Context, transcriptID string) (bool, error)
 	DeleteUser(ctx context.Context) (bool, error)
-	TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error)
+	TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (model.CreditCheckStatus, error)
 	UpdateDefaultDatabase(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) (bool, error)
 	UpdateConnectorName(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, name string) (bool, error)
 	UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error)
@@ -184,6 +187,8 @@ type QueryResolver interface {
 	TranscriptSegments(ctx context.Context, skip int, take int, transcriptID string) (*model.TranscriptSegmentTotalCount, error)
 	Transcripts(ctx context.Context, filter *string, skip int, take int) (*model.TranscriptTotalCount, error)
 	User(ctx context.Context) (*model.User, error)
+	Products(ctx context.Context) ([]*model.ProductDetails, error)
+	GetFreeCreditAmountInSeconds(ctx context.Context) (int, error)
 }
 
 type executableSchema struct {
@@ -411,6 +416,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.ProductDetails.ID(childComplexity), true
 
+	case "ProductDetails.packageId":
+		if e.complexity.ProductDetails.PackageID == nil {
+			break
+		}
+
+		return e.complexity.ProductDetails.PackageID(childComplexity), true
+
 	case "ProductDetails.plan":
 		if e.complexity.ProductDetails.Plan == nil {
 			break
@@ -437,6 +449,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Query.GetConnector(childComplexity, args["connectorType"].(model.NoteConnectorType), args["connectorId"].(string)), true
 
+	case "Query.getFreeCreditAmountInSeconds":
+		if e.complexity.Query.GetFreeCreditAmountInSeconds == nil {
+			break
+		}
+
+		return e.complexity.Query.GetFreeCreditAmountInSeconds(childComplexity), true
+
 	case "Query.getTranscript":
 		if e.complexity.Query.GetTranscript == nil {
 			break
@@ -448,6 +467,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Query.GetTranscript(childComplexity, args["id"].(string)), true
+
+	case "Query.products":
+		if e.complexity.Query.Products == nil {
+			break
+		}
+
+		return e.complexity.Query.Products(childComplexity), true
 
 	case "Query.transcriptSegments":
 		if e.complexity.Query.TranscriptSegments == nil {
@@ -918,7 +944,7 @@ type Mutation {
   deleteConnector(connectorId: String!, connectorType: NoteConnectorType!): Boolean! @authorized
   deleteTranscript(transcriptId: String!): Boolean! @authorized
   deleteUser: Boolean! @authorized
-  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
+  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): CreditCheckStatus! @authorized
   updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
@@ -938,11 +964,13 @@ type Query {
   transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount! @authorized
   transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount! @authorized
   user: User! @authorized
+  products: [ProductDetails!]!
+  getFreeCreditAmountInSeconds: Int!
 }
 
 type Transcript {
   createdAt: Time!
-  durationInSeconds: Float
+  durationInSeconds: Int
   exporter: [TranscriptExporter!]!
   files: [AudioFile!]!
   id: ObjectID!
@@ -988,6 +1016,7 @@ type ProductDetails {
   plan: SubscriptionPlan
   credit: Int!
   entitlementId: String!
+  packageId: String!
 }
 
 type User {
@@ -996,7 +1025,7 @@ type User {
   firstName: String!
   id: String!
   lastName: String!
-  subscriptionSettings: UserSubscriptionSettings
+  subscriptionSettings: UserSubscriptionSettings!
 }
 
 type UserSubscriptionSettings {
@@ -1021,6 +1050,13 @@ type Report {
 enum ReportType {
   Bug
   Feature
+}
+
+enum CreditCheckStatus {
+  FREE_PLAN_NOT_ENOUGH_CREDIT
+  SUBSCRIBED_NOT_ENOUGH_CREDIT
+  SUCCESS
+  FAILED
 }
 
 input UserSubscriptionSettingsInput {
@@ -2225,10 +2261,10 @@ func (ec *executionContext) _Mutation_triggerTranscription(ctx context.Context, 
 		if tmp == nil {
 			return nil, nil
 		}
-		if data, ok := tmp.(bool); ok {
+		if data, ok := tmp.(model.CreditCheckStatus); ok {
 			return data, nil
 		}
-		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be dictate-buddy-api/model.CreditCheckStatus`, tmp)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2240,9 +2276,9 @@ func (ec *executionContext) _Mutation_triggerTranscription(ctx context.Context, 
 		}
 		return graphql.Null
 	}
-	res := resTmp.(bool)
+	res := resTmp.(model.CreditCheckStatus)
 	fc.Result = res
-	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+	return ec.marshalNCreditCheckStatus2dictateᚑbuddyᚑapiᚋmodelᚐCreditCheckStatus(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_triggerTranscription(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -2252,7 +2288,7 @@ func (ec *executionContext) fieldContext_Mutation_triggerTranscription(ctx conte
 		IsMethod:   true,
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
+			return nil, errors.New("field of type CreditCheckStatus does not have child fields")
 		},
 	}
 	defer func() {
@@ -2817,6 +2853,50 @@ func (ec *executionContext) fieldContext_ProductDetails_entitlementId(ctx contex
 	return fc, nil
 }
 
+func (ec *executionContext) _ProductDetails_packageId(ctx context.Context, field graphql.CollectedField, obj *model.ProductDetails) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ProductDetails_packageId(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.PackageID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_ProductDetails_packageId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProductDetails",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_connectors(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Query_connectors(ctx, field)
 	if err != nil {
@@ -3317,6 +3397,106 @@ func (ec *executionContext) fieldContext_Query_user(ctx context.Context, field g
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_products(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_products(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Query().Products(rctx)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.ProductDetails)
+	fc.Result = res
+	return ec.marshalNProductDetails2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐProductDetailsᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_products(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_ProductDetails_id(ctx, field)
+			case "plan":
+				return ec.fieldContext_ProductDetails_plan(ctx, field)
+			case "credit":
+				return ec.fieldContext_ProductDetails_credit(ctx, field)
+			case "entitlementId":
+				return ec.fieldContext_ProductDetails_entitlementId(ctx, field)
+			case "packageId":
+				return ec.fieldContext_ProductDetails_packageId(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ProductDetails", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_getFreeCreditAmountInSeconds(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_getFreeCreditAmountInSeconds(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Query().GetFreeCreditAmountInSeconds(rctx)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_getFreeCreditAmountInSeconds(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Query___type(ctx, field)
 	if err != nil {
@@ -3733,9 +3913,9 @@ func (ec *executionContext) _Transcript_durationInSeconds(ctx context.Context, f
 	if resTmp == nil {
 		return graphql.Null
 	}
-	res := resTmp.(*float64)
+	res := resTmp.(*int)
 	fc.Result = res
-	return ec.marshalOFloat2ᚖfloat64(ctx, field.Selections, res)
+	return ec.marshalOInt2ᚖint(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Transcript_durationInSeconds(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -3745,7 +3925,7 @@ func (ec *executionContext) fieldContext_Transcript_durationInSeconds(ctx contex
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Float does not have child fields")
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -4911,11 +5091,14 @@ func (ec *executionContext) _User_subscriptionSettings(ctx context.Context, fiel
 		return graphql.Null
 	}
 	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
 		return graphql.Null
 	}
 	res := resTmp.(*model.UserSubscriptionSettings)
 	fc.Result = res
-	return ec.marshalOUserSubscriptionSettings2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserSubscriptionSettings(ctx, field.Selections, res)
+	return ec.marshalNUserSubscriptionSettings2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserSubscriptionSettings(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_User_subscriptionSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -7503,6 +7686,11 @@ func (ec *executionContext) _ProductDetails(ctx context.Context, sel ast.Selecti
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "packageId":
+			out.Values[i] = ec._ProductDetails_packageId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -7665,6 +7853,50 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_user(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "products":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_products(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "getFreeCreditAmountInSeconds":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_getFreeCreditAmountInSeconds(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -8073,6 +8305,9 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			}
 		case "subscriptionSettings":
 			out.Values[i] = ec._User_subscriptionSettings(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -8616,6 +8851,16 @@ func (ec *executionContext) marshalNConnectorOutput2ᚖdictateᚑbuddyᚑapiᚋm
 	return ec._ConnectorOutput(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNCreditCheckStatus2dictateᚑbuddyᚑapiᚋmodelᚐCreditCheckStatus(ctx context.Context, v interface{}) (model.CreditCheckStatus, error) {
+	var res model.CreditCheckStatus
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNCreditCheckStatus2dictateᚑbuddyᚑapiᚋmodelᚐCreditCheckStatus(ctx context.Context, sel ast.SelectionSet, v model.CreditCheckStatus) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) marshalNDatabaseType2ᚖdictateᚑbuddyᚑapiᚋmodelᚐDatabaseType(ctx context.Context, sel ast.SelectionSet, v *model.DatabaseType) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -8664,6 +8909,60 @@ func (ec *executionContext) marshalNObjectID2goᚗmongodbᚗorgᚋmongoᚑdriver
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNProductDetails2ᚕᚖdictateᚑbuddyᚑapiᚋmodelᚐProductDetailsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ProductDetails) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNProductDetails2ᚖdictateᚑbuddyᚑapiᚋmodelᚐProductDetails(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNProductDetails2ᚖdictateᚑbuddyᚑapiᚋmodelᚐProductDetails(ctx context.Context, sel ast.SelectionSet, v *model.ProductDetails) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ProductDetails(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNReportType2dictateᚑbuddyᚑapiᚋmodelᚐReportType(ctx context.Context, v interface{}) (model.ReportType, error) {
@@ -8932,6 +9231,16 @@ func (ec *executionContext) marshalNUser2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUser
 		return graphql.Null
 	}
 	return ec._User(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNUserSubscriptionSettings2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserSubscriptionSettings(ctx context.Context, sel ast.SelectionSet, v *model.UserSubscriptionSettings) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._UserSubscriptionSettings(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalN__Directive2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirective(ctx context.Context, sel ast.SelectionSet, v introspection.Directive) graphql.Marshaler {
@@ -9280,22 +9589,6 @@ func (ec *executionContext) marshalODatabaseType2ᚕᚖdictateᚑbuddyᚑapiᚋm
 	return ret
 }
 
-func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v interface{}) (*float64, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := graphql.UnmarshalFloatContext(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel ast.SelectionSet, v *float64) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	res := graphql.MarshalFloatContext(*v)
-	return graphql.WrapContextMarshaler(ctx, res)
-}
-
 func (ec *executionContext) unmarshalOInt2ᚖint(ctx context.Context, v interface{}) (*int, error) {
 	if v == nil {
 		return nil, nil
@@ -9374,13 +9667,6 @@ func (ec *executionContext) marshalOTime2ᚖtimeᚐTime(ctx context.Context, sel
 	}
 	res := graphql.MarshalTime(*v)
 	return res
-}
-
-func (ec *executionContext) marshalOUserSubscriptionSettings2ᚖdictateᚑbuddyᚑapiᚋmodelᚐUserSubscriptionSettings(ctx context.Context, sel ast.SelectionSet, v *model.UserSubscriptionSettings) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	return ec._UserSubscriptionSettings(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {

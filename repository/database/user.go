@@ -4,6 +4,7 @@ import (
 	"context"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository"
+	"dictate-buddy-api/utils"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"time"
@@ -38,11 +39,10 @@ func (u UserMongoRepository) Create(email, firstName, lastName, id string) error
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := u.Database
 
-	defaultFreeCredit := 10
 	subscriptionSettings := model.UserSubscriptionSettings{
 		SubscribedAt:       nil,
 		RenewalDate:        nil,
-		FreeCredit:         defaultFreeCredit,
+		FreeCredit:         utils.DefaultFreeCreditInSeconds,
 		SubscriptionCredit: 0,
 		ExtraCredit:        0,
 		Plan:               nil,

@@ -5,7 +5,7 @@ import (
 	c "dictate-buddy-api/client"
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
-	"fmt"
+	"dictate-buddy-api/utils"
 )
 
 var transcriptRepository = database.NewTranscriptRepository()
@@ -24,19 +24,34 @@ func (r *mutationResolver) DeleteTranscript(ctx context.Context, transcriptID st
 	return true, err
 }
 
-func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (bool, error) {
+func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (model.CreditCheckStatus, error) {
 	userId := c.GetUserIdFromContext(ctx)
-	fmt.Printf(transcriptID)
 	transcript, _ := transcriptRepository.Get(transcriptID, userId)
+	user, _ := userRepository.Get(userId)
+
+	if utils.HasNotEnoughCredits(*user.SubscriptionSettings, *transcript.DurationInSeconds) {
+		creditCheckStatus := model.CreditCheckStatusFreePlanNotEnoughCredit
+		if utils.IsUserSubscribed(*user.SubscriptionSettings) {
+			creditCheckStatus = model.CreditCheckStatusSubscribedNotEnoughCredit
+		}
+		return creditCheckStatus, nil
+	}
+
 	if err := c.PublishTranscriptMessage(*transcript, connectors); err != nil {
-		return false, err
+		return model.CreditCheckStatusFailed, err
+	}
+
+	input := utils.DeductCredits(*user.SubscriptionSettings, *transcript.DurationInSeconds)
+	err := userRepository.UpdateSubscription(userId, input)
+	if err != nil {
+		return model.CreditCheckStatusFailed, err
 	}
 
 	if err := transcriptRepository.UpdateStatus(model.TranscriptStatusInProgress, userId, transcript.ID); err != nil {
-		return false, err
+		return model.CreditCheckStatusFailed, err
 	}
 
-	return true, nil
+	return model.CreditCheckStatusSuccess, nil
 }
 
 func (r *mutationResolver) UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error) {

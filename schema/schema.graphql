@@ -41,7 +41,7 @@ type Mutation {
   deleteConnector(connectorId: String!, connectorType: NoteConnectorType!): Boolean! @authorized
   deleteTranscript(transcriptId: String!): Boolean! @authorized
   deleteUser: Boolean! @authorized
-  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): Boolean! @authorized
+  triggerTranscription(connectors: [ConnectorInput!], transcriptId: String!): CreditCheckStatus! @authorized
   updateDefaultDatabase(connectorType: NoteConnectorType!, connectorId: String!, newDefaultDatabaseId: String!): Boolean! @authorized
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
@@ -61,11 +61,13 @@ type Query {
   transcriptSegments(skip: Int!, take: Int!, transcriptId: String!): TranscriptSegmentTotalCount! @authorized
   transcripts(filter: String, skip: Int!, take: Int!): TranscriptTotalCount! @authorized
   user: User! @authorized
+  products: [ProductDetails!]!
+  getFreeCreditAmountInSeconds: Int!
 }
 
 type Transcript {
   createdAt: Time!
-  durationInSeconds: Float
+  durationInSeconds: Int
   exporter: [TranscriptExporter!]!
   files: [AudioFile!]!
   id: ObjectID!
@@ -111,6 +113,7 @@ type ProductDetails {
   plan: SubscriptionPlan
   credit: Int!
   entitlementId: String!
+  packageId: String!
 }
 
 type User {
@@ -119,7 +122,7 @@ type User {
   firstName: String!
   id: String!
   lastName: String!
-  subscriptionSettings: UserSubscriptionSettings
+  subscriptionSettings: UserSubscriptionSettings!
 }
 
 type UserSubscriptionSettings {
@@ -144,6 +147,13 @@ type Report {
 enum ReportType {
   Bug
   Feature
+}
+
+enum CreditCheckStatus {
+  FREE_PLAN_NOT_ENOUGH_CREDIT
+  SUBSCRIBED_NOT_ENOUGH_CREDIT
+  SUCCESS
+  FAILED
 }
 
 input UserSubscriptionSettingsInput {
