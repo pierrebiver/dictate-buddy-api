@@ -22,12 +22,25 @@ func NewProductRepository() repository.ProductRepository {
 	}
 }
 
-func (s ProductMongoRepository) Get(productId string) (*model.ProductDetails, error) {
+func (s ProductMongoRepository) GetByEntitlement(entitlementId string) (*model.ProductDetails, error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := s.Database
 
 	var productDetails model.ProductDetails
-	err := db.Collection(s.CollectionName).FindOne(ctx, bson.M{"entitlementId": productId}).Decode(&productDetails)
+	err := db.Collection(s.CollectionName).FindOne(ctx, bson.M{"entitlementId": entitlementId}).Decode(&productDetails)
+	if err != nil {
+		return nil, errortracking.Tracker.CaptureError(err, nil)
+	}
+
+	return &productDetails, nil
+}
+
+func (s ProductMongoRepository) GetByPackage(packageId string) (*model.ProductDetails, error) {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+	db := s.Database
+
+	var productDetails model.ProductDetails
+	err := db.Collection(s.CollectionName).FindOne(ctx, bson.M{"packageId": packageId}).Decode(&productDetails)
 	if err != nil {
 		return nil, errortracking.Tracker.CaptureError(err, nil)
 	}
