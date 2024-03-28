@@ -14,7 +14,8 @@ func SinglePurchaseWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	productDetails, err := database.NewProductRepository().Get(payload.Event.ProductID)
+	entitlementId := payload.Event.EntitlementIDs[0]
+	productDetails, err := database.NewProductRepository().GetByEntitlement(entitlementId)
 	if err != nil {
 		errortracking.Tracker.CaptureError(err, map[string]string{"productId": payload.Event.ProductID, "userId": payload.Event.AppUserID})
 		http.Error(w, fmt.Sprintf("Cannot find product ID %v", payload.Event.ProductID), http.StatusBadRequest)

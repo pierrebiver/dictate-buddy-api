@@ -16,7 +16,7 @@ func RenewUnCancelSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Requ
 	}
 
 	entitlementId := payload.Event.EntitlementIDs[0]
-	subscriptionDetails, err := database.NewProductRepository().Get(entitlementId)
+	subscriptionDetails, err := database.NewProductRepository().GetByEntitlement(entitlementId)
 	if err != nil {
 		errortracking.Tracker.CaptureError(err, map[string]string{"entitlementID": entitlementId, "userId": payload.Event.AppUserID})
 		http.Error(w, fmt.Sprintf("Cannot find product ID %v", payload.Event.ProductID), http.StatusBadRequest)
