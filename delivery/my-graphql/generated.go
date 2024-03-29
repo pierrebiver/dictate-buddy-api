@@ -75,7 +75,7 @@ type ComplexityRoot struct {
 		DeleteConnector       func(childComplexity int, connectorID string, connectorType model.NoteConnectorType) int
 		DeleteTranscript      func(childComplexity int, transcriptID string) int
 		DeleteUser            func(childComplexity int) int
-		StartUserSubscription func(childComplexity int, packageID string) int
+		StartUserSubscription func(childComplexity int, entitlementID string) int
 		TriggerTranscription  func(childComplexity int, connectors []*model.ConnectorInput, transcriptID string) int
 		UpdateConnectorName   func(childComplexity int, connectorType model.NoteConnectorType, connectorID string, name string) int
 		UpdateDefaultDatabase func(childComplexity int, connectorType model.NoteConnectorType, connectorID string, newDefaultDatabaseID string) int
@@ -178,7 +178,7 @@ type MutationResolver interface {
 	UpdateConnectorName(ctx context.Context, connectorType model.NoteConnectorType, connectorID string, name string) (bool, error)
 	UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error)
 	CreateReport(ctx context.Context, description string, reportType model.ReportType) (bool, error)
-	StartUserSubscription(ctx context.Context, packageID string) (bool, error)
+	StartUserSubscription(ctx context.Context, entitlementID string) (bool, error)
 }
 type QueryResolver interface {
 	Connectors(ctx context.Context) ([]*model.ConnectorOutput, error)
@@ -345,7 +345,7 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 			return 0, false
 		}
 
-		return e.complexity.Mutation.StartUserSubscription(childComplexity, args["packageId"].(string)), true
+		return e.complexity.Mutation.StartUserSubscription(childComplexity, args["entitlementId"].(string)), true
 
 	case "Mutation.triggerTranscription":
 		if e.complexity.Mutation.TriggerTranscription == nil {
@@ -949,7 +949,7 @@ type Mutation {
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
   createReport(description: String!, reportType: ReportType!): Boolean! @authorized
-  startUserSubscription(packageId: String!): Boolean! @authorized
+  startUserSubscription(entitlementId: String!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
@@ -1202,14 +1202,14 @@ func (ec *executionContext) field_Mutation_startUserSubscription_args(ctx contex
 	var err error
 	args := map[string]interface{}{}
 	var arg0 string
-	if tmp, ok := rawArgs["packageId"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("packageId"))
+	if tmp, ok := rawArgs["entitlementId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("entitlementId"))
 		arg0, err = ec.unmarshalNString2string(ctx, tmp)
 		if err != nil {
 			return nil, err
 		}
 	}
-	args["packageId"] = arg0
+	args["entitlementId"] = arg0
 	return args, nil
 }
 
@@ -2620,7 +2620,7 @@ func (ec *executionContext) _Mutation_startUserSubscription(ctx context.Context,
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		directive0 := func(rctx context.Context) (interface{}, error) {
 			ctx = rctx // use context from middleware stack in children
-			return ec.resolvers.Mutation().StartUserSubscription(rctx, fc.Args["packageId"].(string))
+			return ec.resolvers.Mutation().StartUserSubscription(rctx, fc.Args["entitlementId"].(string))
 		}
 		directive1 := func(ctx context.Context) (interface{}, error) {
 			if ec.directives.Authorized == nil {

@@ -27,12 +27,12 @@ func (r *queryResolver) User(ctx context.Context) (*model.User, error) {
 	return userRepository.Get(userId)
 }
 
-func (r *mutationResolver) StartUserSubscription(ctx context.Context, packageID string) (bool, error) {
+func (r *mutationResolver) StartUserSubscription(ctx context.Context, entitlementID string) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
 
-	subscriptionDetails, err := database.NewProductRepository().GetByPackage(packageID)
+	subscriptionDetails, err := database.NewProductRepository().GetByEntitlement(entitlementID)
 	if err != nil {
-		errortracking.Tracker.CaptureError(err, map[string]string{"packageID": packageID, "userId": userId})
+		errortracking.Tracker.CaptureError(err, map[string]string{"entitlementID": entitlementID, "userId": userId})
 		return false, err
 	}
 
