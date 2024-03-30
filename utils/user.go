@@ -9,13 +9,13 @@ func IsUserSubscribed(userSettings model.UserSubscriptionSettings) bool {
 	return userSettings.RenewalDate != nil && userSettings.RenewalDate.After(time.Now())
 }
 
-func HasEnoughCredits(subscriptionSettings model.UserSubscriptionSettings, durationInMinutes int) bool {
+func HasEnoughCredits(subscriptionSettings model.UserSubscriptionSettings, durationInSeconds int) bool {
 	totalCredits := subscriptionSettings.SubscriptionCredit + subscriptionSettings.ExtraCredit + subscriptionSettings.FreeCredit
-	return totalCredits >= durationInMinutes
+	return totalCredits >= durationInSeconds
 }
 
-func HasNotEnoughCredits(subscriptionSettings model.UserSubscriptionSettings, durationInMinutes int) bool {
-	return !HasEnoughCredits(subscriptionSettings, durationInMinutes)
+func HasNotEnoughCredits(subscriptionSettings model.UserSubscriptionSettings, durationInSeconds int) bool {
+	return !HasEnoughCredits(subscriptionSettings, durationInSeconds)
 }
 
 func DeductCredits(subscriptionSettings model.UserSubscriptionSettings, durationInSeconds int) model.UserSubscriptionSettingsInput {
