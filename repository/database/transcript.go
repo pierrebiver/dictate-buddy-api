@@ -83,11 +83,13 @@ func (t TranscriptMongoRepository) Create(userId string) (*model.Transcript, err
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := t.Database
 
+	defaultTitle := "No Title"
 	transcript := model.Transcript{
 		ID:        primitive.NewObjectID(),
 		CreatedAt: time.Now(),
 		Status:    model.TranscriptStatusCreated,
 		UserID:    userId,
+		Title:     &defaultTitle,
 	}
 	_, err := db.Collection(t.CollectionName).InsertOne(ctx, transcript)
 	return &transcript, err
@@ -117,7 +119,7 @@ func (t TranscriptMongoRepository) GetMany(skip, take int, userId, filter *strin
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 
 	filters := bson.M{"userId": *userId, "status": bson.M{"$not": bson.M{"$eq": model.TranscriptStatusCreated}}}
-	if filter != nil {
+	if filter != nil && *filter != "" {
 		filters["title"] = bson.M{
 			"$regex":   filter,
 			"$options": "i",
