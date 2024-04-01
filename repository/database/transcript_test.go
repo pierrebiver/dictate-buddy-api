@@ -116,7 +116,7 @@ func TestTranscriptMongoRepository_GetMany(t *testing.T) {
 		Files:             []*model.AudioFile{},
 		ID:                primitive.NewObjectID(),
 		Language:          nil,
-		Status:            model.TranscriptStatus(""),
+		Status:            model.TranscriptStatusInProgress,
 		Summary:           nil,
 		Title:             &title,
 		UserID:            userId,
@@ -133,7 +133,7 @@ func TestTranscriptMongoRepository_GetMany(t *testing.T) {
 		Files:             []*model.AudioFile{},
 		ID:                primitive.NewObjectID(),
 		Language:          nil,
-		Status:            model.TranscriptStatus(""),
+		Status:            model.TranscriptStatusDone,
 		Summary:           nil,
 		Title:             nil,
 		UserID:            userId,
@@ -152,6 +152,72 @@ func TestTranscriptMongoRepository_GetMany(t *testing.T) {
 	assert.NotNil(t, transcriptsWithFilter)
 	assert.Equal(t, 1, transcriptsWithFilter.Total)
 	assert.Equal(t, transcriptsWithFilter.Transcripts[0].ID, transcript1.ID)
+
+	transcriptNoFilter, err := transcriptRepository.GetMany(0, 10, &userId, nil)
+	if err != nil {
+		t.Errorf("Error getting transcripts: %v", err)
+	}
+
+	assert.NotNil(t, transcriptNoFilter)
+	assert.Equal(t, 2, transcriptNoFilter.Total)
+}
+
+func TestTranscriptMongoRepository_GetMany_Status(t *testing.T) {
+	transcriptRepository := TranscriptMongoRepository{
+		Database:       db,
+		CollectionName: "TestTranscriptMongoRepository_GetMany_Status",
+	}
+
+	userId := "user123"
+	transcript1 := &model.Transcript{
+		CreatedAt:         time.Now(),
+		DurationInSeconds: nil,
+		Exporter:          []*model.TranscriptExporter{},
+		Files:             []*model.AudioFile{},
+		ID:                primitive.NewObjectID(),
+		Language:          nil,
+		Status:            model.TranscriptStatusInProgress,
+		Summary:           nil,
+		UserID:            userId,
+	}
+	_, err := transcriptRepository.Database.Collection(transcriptRepository.CollectionName).InsertOne(nil, transcript1)
+	if err != nil {
+		t.Errorf("Error adding transcript: %v", err)
+	}
+
+	transcript2 := &model.Transcript{
+		CreatedAt:         time.Now(),
+		DurationInSeconds: nil,
+		Exporter:          []*model.TranscriptExporter{},
+		Files:             []*model.AudioFile{},
+		ID:                primitive.NewObjectID(),
+		Language:          nil,
+		Status:            model.TranscriptStatusDone,
+		Summary:           nil,
+		Title:             nil,
+		UserID:            userId,
+	}
+	_, err = transcriptRepository.Database.Collection(transcriptRepository.CollectionName).InsertOne(nil, transcript2)
+	if err != nil {
+		t.Errorf("Error adding transcript: %v", err)
+	}
+
+	transcript3 := &model.Transcript{
+		CreatedAt:         time.Now(),
+		DurationInSeconds: nil,
+		Exporter:          []*model.TranscriptExporter{},
+		Files:             []*model.AudioFile{},
+		ID:                primitive.NewObjectID(),
+		Language:          nil,
+		Status:            model.TranscriptStatusCreated,
+		Summary:           nil,
+		Title:             nil,
+		UserID:            userId,
+	}
+	_, err = transcriptRepository.Database.Collection(transcriptRepository.CollectionName).InsertOne(nil, transcript3)
+	if err != nil {
+		t.Errorf("Error adding transcript: %v", err)
+	}
 
 	transcriptNoFilter, err := transcriptRepository.GetMany(0, 10, &userId, nil)
 	if err != nil {
