@@ -1,7 +1,6 @@
 package webhooks
 
 import (
-	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
 	"dictate-buddy-api/utils/errortracking"
 	"fmt"
@@ -14,22 +13,10 @@ func SinglePurchaseWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	entitlementId := payload.Event.EntitlementIDs[0]
-	productDetails, err := database.NewProductRepository().GetByEntitlement(entitlementId)
+	err = database.NewTransactionRepository().Validate(payload.Event.TransactionID)
 	if err != nil {
-		errortracking.Tracker.CaptureError(err, map[string]string{"productId": payload.Event.ProductID, "userId": payload.Event.AppUserID})
-		http.Error(w, fmt.Sprintf("Cannot find product ID %v", payload.Event.ProductID), http.StatusBadRequest)
-		return
-	}
-
-	userSubscriptionSettings := model.UserSubscriptionSettingsInput{
-		ExtraCredit: &productDetails.Credit,
-	}
-
-	err = database.NewUserRepository().UpdateSubscription(payload.Event.AppUserID, userSubscriptionSettings)
-	if err != nil {
-		errortracking.Tracker.CaptureError(err, map[string]string{"productId": payload.Event.ProductID, "userId": payload.Event.AppUserID})
-		http.Error(w, fmt.Sprintf("Cannot update subscription with product ID %v and user ID: %v", payload.Event.ProductID, payload.Event.AppUserID), http.StatusBadRequest)
+		errortracking.Tracker.CaptureError(err, map[string]string{"transactionId": payload.Event.TransactionID, "userId": payload.Event.AppUserID})
+		http.Error(w, fmt.Sprintf("Cannot find transaction ID %v", payload.Event.TransactionID), http.StatusBadRequest)
 		return
 	}
 

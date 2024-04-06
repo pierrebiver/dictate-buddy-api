@@ -13,17 +13,19 @@ func TestProductMongoRepository_GetByEntitlement(t *testing.T) {
 		CollectionName: "TestProductMongoRepository_GetByEntitlement",
 	}
 	plan := model.SubscriptionPlanPro
+	entitlementID := "test.entitlement.id"
+	packageID := "test.package.id"
 	s := model.ProductDetails{
 		ID:            primitive.NewObjectID(),
 		Plan:          &plan,
 		Credit:        150,
-		EntitlementID: "test.entitlement.id",
-		PackageID:     "test.package.id",
+		EntitlementID: &entitlementID,
+		PackageID:     &packageID,
 	}
 	_, err := productMongoRepository.Database.Collection(productMongoRepository.CollectionName).InsertOne(nil, &s)
 	assert.NoError(t, err)
 
-	actualProduct, err := productMongoRepository.GetByEntitlement(s.EntitlementID)
+	actualProduct, err := productMongoRepository.GetByEntitlement(*s.EntitlementID)
 	assert.NoError(t, err)
 
 	assert.Equal(t, s, *actualProduct)
@@ -35,17 +37,19 @@ func TestProductMongoRepository_GetByPackage(t *testing.T) {
 		CollectionName: "TestProductMongoRepository_GetByPackage",
 	}
 	plan := model.SubscriptionPlanPro
+	packageID := "test.package.id"
+	entitlementID := "test.entitlement.id"
 	s := model.ProductDetails{
 		ID:            primitive.NewObjectID(),
 		Plan:          &plan,
 		Credit:        150,
-		PackageID:     "test.package.id",
-		EntitlementID: "test.entitlement.id",
+		PackageID:     &packageID,
+		EntitlementID: &entitlementID,
 	}
 	_, err := productMongoRepository.Database.Collection(productMongoRepository.CollectionName).InsertOne(nil, &s)
 	assert.NoError(t, err)
 
-	actualProduct, err := productMongoRepository.GetByPackage(s.PackageID)
+	actualProduct, err := productMongoRepository.GetByPackage(*s.PackageID)
 	assert.NoError(t, err)
 
 	assert.Equal(t, s, *actualProduct)

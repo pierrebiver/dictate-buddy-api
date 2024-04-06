@@ -27,7 +27,7 @@ func (r *queryResolver) User(ctx context.Context) (*model.User, error) {
 	return userRepository.Get(userId)
 }
 
-func (r *mutationResolver) StartUserSubscription(ctx context.Context, entitlementID string) (bool, error) {
+func (r *mutationResolver) StartUserSubscription(ctx context.Context, entitlementID string, transaction model.TransactionInput) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
 
 	subscriptionDetails, err := database.NewProductRepository().GetByEntitlement(entitlementID)
@@ -36,12 +36,40 @@ func (r *mutationResolver) StartUserSubscription(ctx context.Context, entitlemen
 		return false, err
 	}
 
+	err = database.NewTransactionRepository().Create(userId, transaction)
+	if err != nil {
+		errortracking.Tracker.CaptureError(err, map[string]string{"entitlementID": entitlementID, "userId": userId})
+	}
+
 	now := time.Now()
 	subscription := model.UserSubscriptionSettingsInput{
 		SubscribedAt:       &now,
 		SubscriptionCredit: &subscriptionDetails.Credit,
 		Plan:               subscriptionDetails.Plan,
 		Status:             model.SubscriptionStatusToBeValidated,
+	}
+	return true, userRepository.UpdateSubscription(userId, subscription)
+}
+
+func (r *mutationResolver) UserPurchaseCredits(ctx context.Context, packageID string, transaction model.TransactionInput) (bool, error) {
+	userId := c.GetUserIdFromContext(ctx)
+
+	productDetails, err := database.NewProductRepository().GetByPackage(packageID)
+	if err != nil {
+		errortracking.Tracker.CaptureError(err, map[string]string{"packageID": packageID, "userId": userId})
+		return false, err
+	}
+
+	err = database.NewTransactionRepository().Create(userId, transaction)
+	if err != nil {
+		errortracking.Tracker.CaptureError(err, map[string]string{"packageID": packageID, "userId": userId})
+	}
+
+	user, _ := database.NewUserRepository().Get(userId)
+	fullCredit := user.SubscriptionSettings.ExtraCredit + productDetails.Credit
+	subscription := model.UserSubscriptionSettingsInput{
+		ExtraCredit: &fullCredit,
+		Status:      model.SubscriptionStatusToBeValidated,
 	}
 	return true, userRepository.UpdateSubscription(userId, subscription)
 }
