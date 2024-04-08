@@ -44,6 +44,11 @@ type ReportRepository interface {
 	Create(userId, description string, reportType model.ReportType) error
 }
 
+type TransactionRepository interface {
+	Create(userId string, transaction model.TransactionInput) error
+	Validate(transactionId string) error
+}
+
 // FIXME Golang does not support generic in interface, for now we won't use this but its no big deal
 //type NoteConnector interface {
 //	Create(response model.NoteConnector) error

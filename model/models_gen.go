@@ -47,8 +47,8 @@ type ProductDetails struct {
 	ID            primitive.ObjectID `json:"id" bson:"_id,omitempty"`
 	Plan          *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
 	Credit        int                `json:"credit" bson:"credit,omitempty"`
-	EntitlementID string             `json:"entitlementId" bson:"entitlementId,omitempty"`
-	PackageID     string             `json:"packageId" bson:"packageId,omitempty"`
+	EntitlementID *string            `json:"entitlementId,omitempty" bson:"entitlementId,omitempty"`
+	PackageID     *string            `json:"packageId,omitempty" bson:"packageId,omitempty"`
 }
 
 type Query struct {
@@ -60,6 +60,21 @@ type Report struct {
 	ReportType  ReportType         `json:"reportType" bson:"reportType,omitempty"`
 	Description string             `json:"description" bson:"description,omitempty"`
 	UserID      string             `json:"userId" bson:"userId,omitempty"`
+}
+
+type Transaction struct {
+	ID                    primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	UserID                string             `json:"userId" bson:"userId,omitempty"`
+	PurchaseDate          string             `json:"purchaseDate" bson:"purchaseDate,omitempty"`
+	ProductIdentifier     string             `json:"productIdentifier" bson:"productIdentifier,omitempty"`
+	TransactionIdentifier string             `json:"transactionIdentifier" bson:"transactionIdentifier,omitempty"`
+	Validated             *bool              `json:"validated,omitempty" bson:"validated,omitempty"`
+}
+
+type TransactionInput struct {
+	PurchaseDate          string `json:"purchaseDate" bson:"purchaseDate,omitempty"`
+	ProductIdentifier     string `json:"productIdentifier" bson:"productIdentifier,omitempty"`
+	TransactionIdentifier string `json:"transactionIdentifier" bson:"transactionIdentifier,omitempty"`
 }
 
 type Transcript struct {

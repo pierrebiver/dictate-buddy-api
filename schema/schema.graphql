@@ -46,7 +46,8 @@ type Mutation {
   updateConnectorName(connectorType: NoteConnectorType!, connectorId: String!, name: String!): Boolean! @authorized
   updateTranscriptTitle(title: String!, transcriptionId: String!): Boolean! @authorized
   createReport(description: String!, reportType: ReportType!): Boolean! @authorized
-  startUserSubscription(entitlementId: String!): Boolean! @authorized
+  startUserSubscription(entitlementId: String!, transaction: TransactionInput!): Boolean! @authorized
+  userPurchaseCredits(packageId: String!, transaction: TransactionInput!): Boolean! @authorized
 }
 
 enum NoteConnectorType {
@@ -63,6 +64,21 @@ type Query {
   user: User! @authorized
   products: [ProductDetails!]!
   getFreeCreditAmountInSeconds: Int!
+}
+
+type Transaction {
+  id: ObjectID!
+  userId: String!
+  purchaseDate: String!
+  productIdentifier: String!
+  transactionIdentifier: String!
+  validated: Boolean
+}
+
+input TransactionInput {
+  purchaseDate: String!
+  productIdentifier: String!
+  transactionIdentifier: String!
 }
 
 type Transcript {
@@ -112,8 +128,8 @@ type ProductDetails {
   id: ObjectID!
   plan: SubscriptionPlan
   credit: Int!
-  entitlementId: String!
-  packageId: String!
+  entitlementId: String
+  packageId: String
 }
 
 type User {
