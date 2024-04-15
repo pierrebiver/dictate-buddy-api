@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	auth "dictate-buddy-api/client"
 	graph "dictate-buddy-api/delivery/my-graphql"
 	"dictate-buddy-api/delivery/rest"
@@ -14,7 +15,9 @@ import (
 	"github.com/clerkinc/clerk-sdk-go/clerk"
 	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/go-chi/chi/v5"
+	"github.com/go-errors/errors"
 	_ "github.com/joho/godotenv/autoload"
+	"github.com/vektah/gqlparser/v2/gqlerror"
 	"log"
 	"net/http"
 	"os"
@@ -46,8 +49,13 @@ func main() {
 		graphQLHandler.Use(extension.Introspection{})
 	}
 
+	graphQLHandler.SetRecoverFunc(func(ctx context.Context, err interface{}) error {
+		errortracking.Tracker.CaptureError(errors.New(err), nil)
+		return gqlerror.Errorf("Internal server error!")
+	})
+
 	r.Handle("/", playground.Handler("GraphQL playground", "/graphql"))
-	r.Handle("/graphql", sentryHandler.Handle(graphQLHandler))
+	r.Handle("/graphql", graphQLHandler)
 	r.HandleFunc("/audio-upload", sentryHandler.HandleFunc(rest.UploadAudio))
 	r.HandleFunc("/notion-oauth-callback", sentryHandler.HandleFunc(rest.NotionOauthCallback))
 	r.Route("/revenuecat-webhook", webhooks.RevenueCatWebhooksRouter)
