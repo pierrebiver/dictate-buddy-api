@@ -64,8 +64,14 @@ func updateTranscriptMeta(transcriptId, userId string) error {
 	segment = *result.TranscriptSegments[0]
 	title = c.GenerateTitle(segment.Text)
 	transcriptRepository := database.NewTranscriptRepository()
-	transcriptRepository.UpdateTitle(title, userId, transcriptId)
-	transcriptRepository.UpdateStatus(model.TranscriptStatusDone, userId, database.IDToObjectID(transcriptId))
+	err = transcriptRepository.UpdateTitle(title, userId, transcriptId)
+	if err != nil {
+		return err
+	}
+	err = transcriptRepository.UpdateStatus(model.TranscriptStatusDone, userId, database.IDToObjectID(transcriptId))
+	if err != nil {
+		return err
+	}
 
 	return nil
 }

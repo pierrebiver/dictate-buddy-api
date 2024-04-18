@@ -10,6 +10,8 @@ import (
 	"dictate-buddy-api/repository/database"
 	"dictate-buddy-api/utils/errortracking"
 	"encoding/json"
+	"errors"
+	"fmt"
 	_ "github.com/joho/godotenv/autoload"
 	"log"
 	"os"
@@ -38,7 +40,10 @@ func main() {
 	<-sigs
 	log.Println("Interrupt signal received, shutting down...")
 
-	client.PubsubClient.Close()
+	err := client.PubsubClient.Close()
+	if err != nil {
+		errortracking.Tracker.CaptureError(err, nil)
+	}
 	database.Close()
 
 	<-done
@@ -52,16 +57,18 @@ func listenToSubscription() {
 	defer cancel()
 
 	err := subscription.Receive(cctx, processTranscription)
-	if err != nil && err != context.Canceled {
-		log.Fatalf("Could not receive messages: %v", err)
+	if err != nil && !errors.Is(err, context.Canceled) {
+		errortracking.Tracker.CaptureError(fmt.Errorf("could not receive messages: %v", err), nil)
 	}
 }
 
 func processTranscription(ctx context.Context, m *pubsub.Message) {
 	var msg model.TranscriptionMessage
 
+	defer recoverWithLogs(m)
+
 	if err := json.Unmarshal(m.Data, &msg); err != nil {
-		log.Printf("Could not decode message data: %v\n", err)
+		errortracking.Tracker.CaptureError(fmt.Errorf("Could not decode message data: %v\n", err), nil)
 		m.Nack()
 		return
 	}
@@ -94,4 +101,11 @@ func exportToNoteTakingApp(data model.TranscriptionMessage) {
 	}
 
 	wg.Wait()
+}
+
+func recoverWithLogs(m *pubsub.Message) {
+	if r := recover(); r != nil {
+		errortracking.Tracker.CaptureError(fmt.Errorf("worker error panic: %v", r), nil)
+		m.Nack()
+	}
 }
