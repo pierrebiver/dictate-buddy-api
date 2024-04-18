@@ -46,7 +46,7 @@ func (r *mutationResolver) StartUserSubscription(ctx context.Context, entitlemen
 		SubscribedAt:       &now,
 		SubscriptionCredit: &subscriptionDetails.Credit,
 		Plan:               subscriptionDetails.Plan,
-		Status:             model.SubscriptionStatusToBeValidated,
+		Status:             model.SubscriptionStatusActive,
 	}
 	return true, userRepository.UpdateSubscription(userId, subscription)
 }
