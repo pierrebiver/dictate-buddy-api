@@ -194,7 +194,6 @@ enum Store {
 
 enum SubscriptionStatus {
   NOT_SUBSCRIBED
-  TO_BE_VALIDATED
   ACTIVE
   CANCELED
   EXPIRED

@@ -1,10 +1,14 @@
-runtime: go121
-env: standard
+runtime: go
 
-instance_class: F1
+env: flex
+runtime_config:
+    operating_system: "ubuntu22"
 
 service: worker-transcript
 main: ./worker
+
+manual_scaling:
+  instances: 1
 
 env_variables:
   GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
