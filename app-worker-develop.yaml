@@ -5,7 +5,6 @@ runtime_config:
     operating_system: "ubuntu22"
 
 service: worker-transcript
-main: dictate-buddy-api/worker
 
 manual_scaling:
   instances: 1
