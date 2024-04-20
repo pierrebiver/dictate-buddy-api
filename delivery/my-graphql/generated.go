@@ -1149,7 +1149,7 @@ input UserSubscriptionSettingsInput {
   extraCredit: Int
   plan: SubscriptionPlan
   store: Store
-  status: SubscriptionStatus!
+  status: SubscriptionStatus
 }
 
 enum SubscriptionPlan {
@@ -1163,7 +1163,6 @@ enum Store {
 
 enum SubscriptionStatus {
   NOT_SUBSCRIBED
-  TO_BE_VALIDATED
   ACTIVE
   CANCELED
   EXPIRED
@@ -7871,7 +7870,7 @@ func (ec *executionContext) unmarshalInputUserSubscriptionSettingsInput(ctx cont
 			it.Store = data
 		case "status":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalNSubscriptionStatus2dictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx, v)
+			data, err := ec.unmarshalOSubscriptionStatus2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -10200,6 +10199,22 @@ func (ec *executionContext) unmarshalOSubscriptionPlan2ᚖdictateᚑbuddyᚑapi�
 }
 
 func (ec *executionContext) marshalOSubscriptionPlan2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionPlan(ctx context.Context, sel ast.SelectionSet, v *model.SubscriptionPlan) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) unmarshalOSubscriptionStatus2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx context.Context, v interface{}) (*model.SubscriptionStatus, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.SubscriptionStatus)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOSubscriptionStatus2ᚖdictateᚑbuddyᚑapiᚋmodelᚐSubscriptionStatus(ctx context.Context, sel ast.SelectionSet, v *model.SubscriptionStatus) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

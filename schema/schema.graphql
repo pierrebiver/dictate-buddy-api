@@ -180,7 +180,7 @@ input UserSubscriptionSettingsInput {
   extraCredit: Int
   plan: SubscriptionPlan
   store: Store
-  status: SubscriptionStatus!
+  status: SubscriptionStatus
 }
 
 enum SubscriptionPlan {

@@ -16,9 +16,10 @@ func ValidateStartSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Requ
 	}
 
 	renewalDate := time.UnixMilli(payload.Event.ExpirationAtMs)
+	active := model.SubscriptionStatusActive
 	userSubscriptionSettings := model.UserSubscriptionSettingsInput{
 		RenewalDate: &renewalDate,
-		Status:      model.SubscriptionStatusActive,
+		Status:      &active,
 	}
 
 	err = database.NewTransactionRepository().Validate(payload.Event.TransactionID)

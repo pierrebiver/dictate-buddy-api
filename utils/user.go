@@ -20,7 +20,6 @@ func HasNotEnoughCredits(subscriptionSettings model.UserSubscriptionSettings, du
 
 func DeductCredits(subscriptionSettings model.UserSubscriptionSettings, durationInSeconds int) model.UserSubscriptionSettingsInput {
 	input := model.UserSubscriptionSettingsInput{
-		Status:             subscriptionSettings.Status,
 		FreeCredit:         &subscriptionSettings.FreeCredit,
 		SubscriptionCredit: &subscriptionSettings.SubscriptionCredit,
 		ExtraCredit:        &subscriptionSettings.ExtraCredit,

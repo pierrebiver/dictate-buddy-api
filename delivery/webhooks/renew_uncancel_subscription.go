@@ -31,9 +31,11 @@ func RenewUnCancelSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Requ
 	}
 
 	renewalDate := time.UnixMilli(payload.Event.ExpirationAtMs)
+	active := model.SubscriptionStatusActive
 	userSubscriptionSettings := model.UserSubscriptionSettingsInput{
 		RenewalDate: &renewalDate,
-		Status:      model.SubscriptionStatusActive, Plan: subscriptionDetails.Plan,
+		Status:      &active,
+		Plan:        subscriptionDetails.Plan,
 	}
 
 	if payload.Event.Type != "UNCANCELLATION" {

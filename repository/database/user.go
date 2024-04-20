@@ -94,7 +94,9 @@ func (u UserMongoRepository) UpdateSubscription(id string, subscription model.Us
 		updateFields["subscriptionSettings.store"] = subscription.Store
 	}
 
-	updateFields["subscriptionSettings.status"] = subscription.Status
+	if subscription.Status != nil {
+		updateFields["subscriptionSettings.status"] = subscription.Status
+	}
 
 	update := bson.M{"$set": updateFields}
 
