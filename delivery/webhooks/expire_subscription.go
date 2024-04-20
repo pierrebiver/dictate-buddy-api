@@ -15,9 +15,10 @@ func ExpireSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	credit := 0
+	expired := model.SubscriptionStatusExpired
 	subscriptionSettings := model.UserSubscriptionSettingsInput{
 		SubscriptionCredit: &credit,
-		Status:             model.SubscriptionStatusExpired,
+		Status:             &expired,
 	}
 
 	err = database.NewUserRepository().UpdateSubscription(payload.Event.AppUserID, subscriptionSettings)

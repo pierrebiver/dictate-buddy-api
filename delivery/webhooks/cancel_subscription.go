@@ -14,8 +14,9 @@ func CancelSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	canceled := model.SubscriptionStatusCanceled
 	subscriptionSettings := model.UserSubscriptionSettingsInput{
-		Status: model.SubscriptionStatusCanceled,
+		Status: &canceled,
 	}
 
 	err = database.NewUserRepository().UpdateSubscription(payload.Event.AppUserID, subscriptionSettings)

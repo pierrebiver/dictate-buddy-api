@@ -135,14 +135,14 @@ type UserSubscriptionSettings struct {
 }
 
 type UserSubscriptionSettingsInput struct {
-	SubscribedAt       *time.Time         `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
-	RenewalDate        *time.Time         `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
-	FreeCredit         *int               `json:"freeCredit,omitempty" bson:"freeCredit,omitempty"`
-	SubscriptionCredit *int               `json:"subscriptionCredit,omitempty" bson:"subscriptionCredit,omitempty"`
-	ExtraCredit        *int               `json:"extraCredit,omitempty" bson:"extraCredit,omitempty"`
-	Plan               *SubscriptionPlan  `json:"plan,omitempty" bson:"plan,omitempty"`
-	Store              *Store             `json:"store,omitempty" bson:"store,omitempty"`
-	Status             SubscriptionStatus `json:"status" bson:"status,omitempty"`
+	SubscribedAt       *time.Time          `json:"subscribedAt,omitempty" bson:"subscribedAt,omitempty"`
+	RenewalDate        *time.Time          `json:"renewalDate,omitempty" bson:"renewalDate,omitempty"`
+	FreeCredit         *int                `json:"freeCredit,omitempty" bson:"freeCredit,omitempty"`
+	SubscriptionCredit *int                `json:"subscriptionCredit,omitempty" bson:"subscriptionCredit,omitempty"`
+	ExtraCredit        *int                `json:"extraCredit,omitempty" bson:"extraCredit,omitempty"`
+	Plan               *SubscriptionPlan   `json:"plan,omitempty" bson:"plan,omitempty"`
+	Store              *Store              `json:"store,omitempty" bson:"store,omitempty"`
+	Status             *SubscriptionStatus `json:"status,omitempty" bson:"status,omitempty"`
 }
 
 type CreditCheckStatus string
@@ -354,7 +354,6 @@ type SubscriptionStatus string
 
 const (
 	SubscriptionStatusNotSubscribed SubscriptionStatus = "NOT_SUBSCRIBED"
-	SubscriptionStatusToBeValidated SubscriptionStatus = "TO_BE_VALIDATED"
 	SubscriptionStatusActive        SubscriptionStatus = "ACTIVE"
 	SubscriptionStatusCanceled      SubscriptionStatus = "CANCELED"
 	SubscriptionStatusExpired       SubscriptionStatus = "EXPIRED"
@@ -362,7 +361,6 @@ const (
 
 var AllSubscriptionStatus = []SubscriptionStatus{
 	SubscriptionStatusNotSubscribed,
-	SubscriptionStatusToBeValidated,
 	SubscriptionStatusActive,
 	SubscriptionStatusCanceled,
 	SubscriptionStatusExpired,
@@ -370,7 +368,7 @@ var AllSubscriptionStatus = []SubscriptionStatus{
 
 func (e SubscriptionStatus) IsValid() bool {
 	switch e {
-	case SubscriptionStatusNotSubscribed, SubscriptionStatusToBeValidated, SubscriptionStatusActive, SubscriptionStatusCanceled, SubscriptionStatusExpired:
+	case SubscriptionStatusNotSubscribed, SubscriptionStatusActive, SubscriptionStatusCanceled, SubscriptionStatusExpired:
 		return true
 	}
 	return false

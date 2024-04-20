@@ -42,11 +42,12 @@ func (r *mutationResolver) StartUserSubscription(ctx context.Context, entitlemen
 	}
 
 	now := time.Now()
+	active := model.SubscriptionStatusActive
 	subscription := model.UserSubscriptionSettingsInput{
 		SubscribedAt:       &now,
 		SubscriptionCredit: &subscriptionDetails.Credit,
 		Plan:               subscriptionDetails.Plan,
-		Status:             model.SubscriptionStatusActive,
+		Status:             &active,
 	}
 	return true, userRepository.UpdateSubscription(userId, subscription)
 }
@@ -69,7 +70,6 @@ func (r *mutationResolver) UserPurchaseCredits(ctx context.Context, packageID st
 	fullCredit := user.SubscriptionSettings.ExtraCredit + productDetails.Credit
 	subscription := model.UserSubscriptionSettingsInput{
 		ExtraCredit: &fullCredit,
-		Status:      model.SubscriptionStatusToBeValidated,
 	}
 	return true, userRepository.UpdateSubscription(userId, subscription)
 }
