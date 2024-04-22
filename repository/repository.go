@@ -45,8 +45,7 @@ type ReportRepository interface {
 }
 
 type TransactionRepository interface {
-	Create(userId string, transaction model.TransactionInput) error
-	Validate(transactionId string) error
+	Upsert(userId string, transaction model.TransactionInput, validated bool) error
 }
 
 // FIXME Golang does not support generic in interface, for now we won't use this but its no big deal

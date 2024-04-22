@@ -5,8 +5,8 @@ import (
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository"
 	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 	"time"
 )
 
@@ -22,18 +22,26 @@ type TransactionMongoRepository struct {
 	CollectionName string
 }
 
-func (t TransactionMongoRepository) Create(userId string, transactionInput model.TransactionInput) error {
+func (t TransactionMongoRepository) Upsert(userId string, transactionInput model.TransactionInput, validated bool) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := t.Database
 
 	transaction := model.Transaction{
-		ID:                    primitive.NewObjectID(),
 		UserID:                userId,
 		PurchaseDate:          transactionInput.PurchaseDate,
 		ProductIdentifier:     transactionInput.ProductIdentifier,
 		TransactionIdentifier: transactionInput.TransactionIdentifier,
 	}
-	_, err := db.Collection(t.CollectionName).InsertOne(ctx, transaction)
+
+	// we do it this way to prevent malicious people passing this flag from the input in graphql
+	if validated {
+		transaction.Validated = &validated
+	}
+
+	upsertOptions := options.Update().SetUpsert(true)
+	filter := bson.M{"transactionIdentifier": transactionInput.TransactionIdentifier}
+	update := bson.M{"$set": transaction}
+	_, err := db.Collection(t.CollectionName).UpdateOne(ctx, filter, update, upsertOptions)
 	return err
 }
 

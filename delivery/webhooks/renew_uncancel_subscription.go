@@ -23,7 +23,10 @@ func RenewUnCancelSubscriptionWebhookHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	err = database.NewTransactionRepository().Validate(payload.Event.TransactionID)
+	transactionInput := model.TransactionInput{
+		TransactionIdentifier: payload.Event.TransactionID,
+	}
+	err = database.NewTransactionRepository().Upsert(payload.Event.AppUserID, transactionInput, true)
 	if err != nil {
 		errortracking.Tracker.CaptureError(err, map[string]string{"productId": payload.Event.ProductID, "userId": payload.Event.AppUserID, "transactionId": payload.Event.TransactionID})
 		http.Error(w, fmt.Sprintf("Cannot update subscription with product ID %v and user ID: %v", payload.Event.ProductID, payload.Event.AppUserID), http.StatusBadRequest)
