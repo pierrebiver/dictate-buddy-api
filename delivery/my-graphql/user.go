@@ -36,7 +36,7 @@ func (r *mutationResolver) StartUserSubscription(ctx context.Context, entitlemen
 		return false, err
 	}
 
-	err = database.NewTransactionRepository().Create(userId, transaction)
+	err = database.NewTransactionRepository().Upsert(userId, transaction, false)
 	if err != nil {
 		errortracking.Tracker.CaptureError(err, map[string]string{"entitlementID": entitlementID, "userId": userId})
 	}
@@ -61,7 +61,7 @@ func (r *mutationResolver) UserPurchaseCredits(ctx context.Context, packageID st
 		return false, err
 	}
 
-	err = database.NewTransactionRepository().Create(userId, transaction)
+	err = database.NewTransactionRepository().Upsert(userId, transaction, false)
 	if err != nil {
 		errortracking.Tracker.CaptureError(err, map[string]string{"packageID": packageID, "userId": userId})
 	}

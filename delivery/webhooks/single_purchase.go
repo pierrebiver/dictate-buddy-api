@@ -1,6 +1,7 @@
 package webhooks
 
 import (
+	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
 	"dictate-buddy-api/utils/errortracking"
 	"fmt"
@@ -13,7 +14,10 @@ func SinglePurchaseWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.NewTransactionRepository().Validate(payload.Event.TransactionID)
+	transactionInput := model.TransactionInput{
+		TransactionIdentifier: payload.Event.TransactionID,
+	}
+	err = database.NewTransactionRepository().Upsert(payload.Event.AppUserID, transactionInput, true)
 	if err != nil {
 		errortracking.Tracker.CaptureError(err, map[string]string{"transactionId": payload.Event.TransactionID, "userId": payload.Event.AppUserID})
 		http.Error(w, fmt.Sprintf("Cannot find transaction ID %v", payload.Event.TransactionID), http.StatusBadRequest)
