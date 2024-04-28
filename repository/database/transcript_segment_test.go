@@ -113,3 +113,44 @@ func TestTranscriptSegmentMongoRepository_GetMany(t *testing.T) {
 	assert.Equal(t, 2, len(segments.TranscriptSegments))
 	assert.Equal(t, 2, segments.Total)
 }
+
+func TestTranscriptSegmentMongoRepository_DeleteAll(t *testing.T) {
+	transcriptSegmentRepository := TranscriptSegmentMongoRepository{
+		Database:       db,
+		CollectionName: "TestTranscriptSegmentMongoRepository_DeleteAll",
+	}
+
+	userIdWillBeDeleted := "userIdWillBeDeleted"
+	transcriptId := primitive.NewObjectID()
+	transcriptionSegmentWillBeDeleted := model.TranscriptionSegment{
+		CreatedAt:    time.Now(),
+		FileName:     "test.txt",
+		ID:           primitive.NewObjectID(),
+		Text:         "This is a test transcript segment",
+		TranscriptID: transcriptId,
+		UserID:       userIdWillBeDeleted,
+	}
+	err := transcriptSegmentRepository.Create(transcriptionSegmentWillBeDeleted)
+	if err != nil {
+		t.Errorf("Error creating transcript segment: %v", err)
+	}
+
+	transcriptionSegmentNotDeleted := model.TranscriptionSegment{
+		CreatedAt:    time.Now(),
+		FileName:     "test2.txt",
+		ID:           primitive.NewObjectID(),
+		Text:         "This is another test transcript segment",
+		TranscriptID: transcriptId,
+		UserID:       "userId1",
+	}
+	err = transcriptSegmentRepository.Create(transcriptionSegmentNotDeleted)
+	if err != nil {
+		t.Errorf("Error creating transcript segment: %v", err)
+	}
+
+	err = transcriptSegmentRepository.DeleteAll(userIdWillBeDeleted)
+	assert.NoError(t, err)
+
+	count := transcriptSegmentRepository.Count(transcriptId.Hex())
+	assert.Equal(t, int64(1), count)
+}

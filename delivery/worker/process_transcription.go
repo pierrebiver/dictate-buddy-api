@@ -12,7 +12,7 @@ import (
 func ProcessTranscription(message model.TranscriptionMessage) error {
 	c.AddStartTranscriptionEvent(message.TranscriptionID, len(message.FileNames))
 	for _, fileName := range message.FileNames {
-		if err := process(message.TranscriptionID, fileName); err != nil {
+		if err := process(message.TranscriptionID, fileName, message.UserID); err != nil {
 			return errortracking.Tracker.CaptureError(fmt.Errorf("error processing file %s: %v", fileName, err), nil)
 		}
 	}
@@ -25,7 +25,7 @@ func ProcessTranscription(message model.TranscriptionMessage) error {
 	return nil
 }
 
-func process(transcriptId, fileName string) error {
+func process(transcriptId, fileName, userId string) error {
 	transcriptSegmentRepository := database.NewTranscriptSegmentRepository()
 	if exist := transcriptSegmentRepository.Exist(fileName); exist == true {
 		return nil
@@ -45,6 +45,7 @@ func process(transcriptId, fileName string) error {
 		FileName:     fileName,
 		Text:         text,
 		TranscriptID: database.IDToObjectID(transcriptId),
+		UserID:       userId,
 	}
 	if err = transcriptSegmentRepository.Create(newSegment); err != nil {
 		return err

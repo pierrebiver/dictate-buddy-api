@@ -19,6 +19,7 @@ type TranscriptRepository interface {
 	Create(userId string) (*model.Transcript, error)
 	Get(id, userId string) (*model.Transcript, error)
 	Delete(id, userId string) error
+	DeleteAll(userId string) error
 	GetMany(skip, take int, userId, filter *string) (*model.TranscriptTotalCount, error)
 	UpdateTitle(title, userId, id string) error
 	AddFileUrl(id, url string, durationInSeconds int) error
@@ -32,6 +33,7 @@ type TranscriptSegmentRepository interface {
 	GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error)
 	Count(transcriptId string) int64
 	Exist(fileName string) bool
+	DeleteAll(userId string) error
 }
 
 type ProductRepository interface {

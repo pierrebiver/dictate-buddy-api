@@ -122,6 +122,7 @@ type TranscriptionSegment {
   id: ObjectID!
   text: String!
   transcriptId: ObjectID!
+  userId: String!
 }
 
 type ProductDetails {
