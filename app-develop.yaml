@@ -12,7 +12,6 @@ service: server-transcript
 env_variables:
   DATABASE_NAME: "dictate-buddy-dev"
   PORT: "8080"
-  WORKER_API: "https://worker-transcript-dot-transcript-ai.uc.r.appspot.com"
   CONNECTOR_REDIRECT_URI: "https://server-transcript-dot-transcript-ai.uc.r.appspot.com/notion-oauth-callback"
   GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
   GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT: "pb-audio-to-transcript"
