@@ -154,6 +154,7 @@ type ComplexityRoot struct {
 		ID           func(childComplexity int) int
 		Text         func(childComplexity int) int
 		TranscriptID func(childComplexity int) int
+		UserID       func(childComplexity int) int
 	}
 
 	User struct {
@@ -760,6 +761,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.TranscriptionSegment.TranscriptID(childComplexity), true
 
+	case "TranscriptionSegment.userId":
+		if e.complexity.TranscriptionSegment.UserID == nil {
+			break
+		}
+
+		return e.complexity.TranscriptionSegment.UserID(childComplexity), true
+
 	case "User.createdAt":
 		if e.complexity.User.CreatedAt == nil {
 			break
@@ -1091,6 +1099,7 @@ type TranscriptionSegment {
   id: ObjectID!
   text: String!
   transcriptId: ObjectID!
+  userId: String!
 }
 
 type ProductDetails {
@@ -4957,6 +4966,8 @@ func (ec *executionContext) fieldContext_TranscriptSegmentTotalCount_transcriptS
 				return ec.fieldContext_TranscriptionSegment_text(ctx, field)
 			case "transcriptId":
 				return ec.fieldContext_TranscriptionSegment_transcriptId(ctx, field)
+			case "userId":
+				return ec.fieldContext_TranscriptionSegment_userId(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type TranscriptionSegment", field.Name)
 		},
@@ -5289,6 +5300,50 @@ func (ec *executionContext) fieldContext_TranscriptionSegment_transcriptId(ctx c
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type ObjectID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TranscriptionSegment_userId(ctx context.Context, field graphql.CollectedField, obj *model.TranscriptionSegment) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TranscriptionSegment_userId(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.UserID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TranscriptionSegment_userId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TranscriptionSegment",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
 		},
 	}
 	return fc, nil
@@ -8788,6 +8843,11 @@ func (ec *executionContext) _TranscriptionSegment(ctx context.Context, sel ast.S
 			}
 		case "transcriptId":
 			out.Values[i] = ec._TranscriptionSegment_transcriptId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "userId":
+			out.Values[i] = ec._TranscriptionSegment_userId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

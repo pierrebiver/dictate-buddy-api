@@ -362,3 +362,31 @@ func TestTranscriptMongoRepository_UpdateTitle(t *testing.T) {
 	retrievedTranscript, _ := transcriptRepository.Get(transcript.ID.Hex(), transcript.UserID)
 	assert.Equal(t, newTitle, *retrievedTranscript.Title)
 }
+
+func TestTranscriptMongoRepository_DeleteAll(t *testing.T) {
+	transcriptRepository := TranscriptMongoRepository{
+		Database:       db,
+		CollectionName: "TestTranscriptMongoRepository_DeleteAll",
+	}
+
+	userIdWillBeDeleted := "userwillbedeleted"
+	transcriptToBeDeleted, err := transcriptRepository.Create(userIdWillBeDeleted)
+	assert.NoError(t, err)
+
+	transcriptToBeDeleted2, err := transcriptRepository.Create(userIdWillBeDeleted)
+	assert.NoError(t, err)
+
+	transcriptToStay, err := transcriptRepository.Create("userwillstay")
+	assert.NoError(t, err)
+
+	err = transcriptRepository.DeleteAll(userIdWillBeDeleted)
+	assert.NoError(t, err)
+
+	deletedTranscript, _ := transcriptRepository.Get(transcriptToBeDeleted.ID.Hex(), userIdWillBeDeleted)
+	assert.Nil(t, deletedTranscript)
+	deletedTranscript2, _ := transcriptRepository.Get(transcriptToBeDeleted2.ID.Hex(), userIdWillBeDeleted)
+	assert.Nil(t, deletedTranscript2)
+
+	existingTranscript, _ := transcriptRepository.Get(transcriptToStay.ID.Hex(), "userwillstay")
+	assert.Equal(t, transcriptToStay.ID.Hex(), existingTranscript.ID.Hex())
+}

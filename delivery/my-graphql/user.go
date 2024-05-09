@@ -19,6 +19,9 @@ func (r *mutationResolver) CreateUser(ctx context.Context, email string, firstNa
 func (r *mutationResolver) DeleteUser(ctx context.Context) (bool, error) {
 	userId := c.GetUserIdFromContext(ctx)
 	err := userRepository.Delete(userId)
+	_ = transcriptRepository.DeleteAll(userId)
+	_ = transcriptSegmentRepository.DeleteAll(userId)
+	//TODO remove note connectors too
 	return true, err
 }
 

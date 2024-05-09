@@ -1,0 +1,20 @@
+runtime: go122
+env: standard
+handlers:
+  - url: /.*
+    script: auto
+    secure: always
+
+instance_class: F1
+main: dictate-buddy-api/server
+service: server-transcript
+
+env_variables:
+  DATABASE_NAME: "dictate-buddy"
+  PORT: "8080"
+  CONNECTOR_REDIRECT_URI: "https://server-transcript-dot-transcript-ai.uc.r.appspot.com/notion-oauth-callback"
+  GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
+  GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT: "pb-audio-to-transcript-prod"
+  MAX_MESSAGE_PUBSUB: "2"
+  ENVIRONMENT: "production"
+  REVENUECAT_BEARER_TOKEN: "ded8TMA6xar5pwmyef"

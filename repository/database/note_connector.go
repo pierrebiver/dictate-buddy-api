@@ -45,6 +45,13 @@ func (n NoteConnectorMongoRepository[T]) Delete(id, userId string) error {
 	return err
 }
 
+func (n NoteConnectorMongoRepository[T]) DeleteAll(userId string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	_, err := n.Database.Collection(n.CollectionName).DeleteMany(ctx, bson.M{"userId": userId})
+	return err
+}
+
 func (n NoteConnectorMongoRepository[T]) Get(userId, connectorId string) (*model.NoteConnector[T], error) {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 

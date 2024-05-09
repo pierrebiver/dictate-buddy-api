@@ -35,10 +35,11 @@ func PublishTranscriptMessage(transcript model.Transcript, connectors []*model.C
 	}
 
 	t := model.TranscriptionMessage{
-		FileNames:       fileUrls,
-		TranscriptionID: transcript.ID.Hex(),
-		UserID:          transcript.UserID,
-		Connectors:      connectors,
+		FileNames:         fileUrls,
+		TranscriptionID:   transcript.ID.Hex(),
+		UserID:            transcript.UserID,
+		Connectors:        connectors,
+		DurationInSeconds: *transcript.DurationInSeconds,
 	}
 
 	b, err := json.Marshal(t)

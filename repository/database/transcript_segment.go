@@ -21,6 +21,13 @@ func NewTranscriptSegmentRepository() repository.TranscriptSegmentRepository {
 	}
 }
 
+func (t TranscriptSegmentMongoRepository) DeleteAll(userId string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	_, err := t.Database.Collection(t.CollectionName).DeleteMany(ctx, bson.M{"userId": userId})
+	return err
+}
+
 func (t TranscriptSegmentMongoRepository) Exist(fileName string) bool {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := t.Database

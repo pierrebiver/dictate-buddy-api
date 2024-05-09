@@ -12,12 +12,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/getsentry/sentry-go"
 	_ "github.com/joho/godotenv/autoload"
 	"log"
 	"os"
 	"os/signal"
 	"sync"
 	"syscall"
+	"time"
 )
 
 func init() {
@@ -27,6 +29,8 @@ func init() {
 func main() {
 	sigs := make(chan os.Signal, 1)
 	done := make(chan bool, 1)
+
+	defer sentry.Flush(1 * time.Second)
 
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 

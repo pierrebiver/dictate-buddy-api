@@ -112,6 +112,7 @@ type TranscriptionSegment struct {
 	ID           primitive.ObjectID `json:"id" bson:"_id,omitempty"`
 	Text         string             `json:"text" bson:"text,omitempty"`
 	TranscriptID primitive.ObjectID `json:"transcriptId" bson:"transcriptId,omitempty"`
+	UserID       string             `json:"userId" bson:"userId,omitempty"`
 }
 
 type User struct {

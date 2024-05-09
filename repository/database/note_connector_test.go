@@ -61,6 +61,40 @@ func TestNotionConnectorMongoRepository_Delete(t *testing.T) {
 	assert.NoError(t, err)
 }
 
+func TestNotionConnectorMongoRepository_DeleteAll(t *testing.T) {
+	notionRepository := NoteConnectorMongoRepository[model.NotionExtraData]{
+		Database:       db,
+		CollectionName: "TestNotionConnectorMongoRepository_DeleteAll",
+	}
+
+	id := primitive.NewObjectID()
+	notionConnectorToBeDeleted := model.NoteConnector[model.NotionExtraData]{
+		ID:              &id,
+		UserId:          "user1",
+		DefaultDatabase: "db1",
+		AccessToken:     "token1",
+	}
+	_, err := notionRepository.Database.Collection(notionRepository.CollectionName).InsertOne(context.TODO(), notionConnectorToBeDeleted)
+	assert.NoError(t, err)
+
+	id2 := primitive.NewObjectID()
+	notionConnectorToStay := model.NoteConnector[model.NotionExtraData]{
+		ID:              &id2,
+		UserId:          "user2",
+		DefaultDatabase: "db1",
+		AccessToken:     "token1",
+	}
+	_, err = notionRepository.Database.Collection(notionRepository.CollectionName).InsertOne(context.TODO(), notionConnectorToStay)
+	assert.NoError(t, err)
+
+	err = notionRepository.DeleteAll(notionConnectorToBeDeleted.UserId)
+	assert.NoError(t, err)
+
+	count, err := notionRepository.Database.Collection(notionRepository.CollectionName).CountDocuments(context.TODO(), bson.M{})
+	assert.Equal(t, int64(1), count)
+	assert.NoError(t, err)
+}
+
 func TestNotionConnectorMongoRepository_UpdateDefaultDb(t *testing.T) {
 	notionRepository := NoteConnectorMongoRepository[model.NotionExtraData]{
 		Database:       db,

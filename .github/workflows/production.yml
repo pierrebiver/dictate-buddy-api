@@ -1,0 +1,46 @@
+name: build and deploy production
+on:
+  push:
+    branches:
+      - production
+
+jobs:
+  job_id:
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v1
+
+      - name: Authenticate google
+        uses: 'google-github-actions/auth@v2'
+        with:
+          service_account: 'transcript-service@transcript-ai-prod.iam.gserviceaccount.com'
+          credentials_json: ${{secrets.GOOGLE_APP_CREDENTIALS}}
+
+      - name: Deploy server
+        uses: 'google-github-actions/deploy-appengine@v2'
+        with:
+          deliverables: 'app-prod.yaml'
+          env_vars: |-
+            CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY}}
+            DATABASE_URL=${{secrets.DATABASE_URL}}
+            NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
+            NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
+            NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
+            AXIOM_TOKEN=${{secrets.AXIOM_TOKEN}}
+
+      - name: Deploy worker
+        uses: 'google-github-actions/deploy-appengine@v2'
+        with:
+          deliverables: 'app-worker-prod.yaml'
+          env_vars: |-
+            CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY}}
+            DATABASE_URL=${{secrets.DATABASE_URL}}
+            NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
+            NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
+            NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
+            AXIOM_TOKEN=${{secrets.AXIOM_TOKEN}}

@@ -1,0 +1,17 @@
+runtime: go
+
+env: flex
+runtime_config:
+  operating_system: "ubuntu22"
+
+service: worker-transcript
+
+manual_scaling:
+  instances: 1
+
+env_variables:
+  GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
+  GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT: "pb-audio-to-transcript"
+  MAX_MESSAGE_PUBSUB: "2"
+  DATABASE_NAME: "dictate-buddy"
+  ENVIRONMENT: "production"
