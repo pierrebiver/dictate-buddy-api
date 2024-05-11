@@ -15,3 +15,5 @@ env_variables:
   MAX_MESSAGE_PUBSUB: "2"
   DATABASE_NAME: "dictate-buddy-dev"
   ENVIRONMENT: "development"
+  GOOGLE_PUBSUB_SUBSCRIPTION_ID: "transcriptionSubscription"
+  GOOGLE_PUBSUB_TOPIC_ID: "speechToProcess"

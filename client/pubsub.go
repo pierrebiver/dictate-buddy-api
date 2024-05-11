@@ -22,8 +22,8 @@ func init() {
 	if err != nil {
 		errortracking.Tracker.CaptureError(fmt.Errorf("pub sub new client: %+v", err), nil)
 	}
-	SpeechToProcessTopic = PubsubClient.Topic("speechToProcess")
-	TranscriptionSubscription = PubsubClient.Subscription("transcriptionSubscription")
+	SpeechToProcessTopic = PubsubClient.Topic(os.Getenv("GOOGLE_PUBSUB_TOPIC_ID"))
+	TranscriptionSubscription = PubsubClient.Subscription(os.Getenv("GOOGLE_PUBSUB_SUBSCRIPTION_ID"))
 	maxMessage, _ := strconv.Atoi(os.Getenv("MAX_MESSAGE_PUBSUB"))
 	TranscriptionSubscription.ReceiveSettings.MaxOutstandingMessages = maxMessage
 }
