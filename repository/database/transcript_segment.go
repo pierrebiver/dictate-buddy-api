@@ -28,11 +28,11 @@ func (t TranscriptSegmentMongoRepository) DeleteAll(userId string) error {
 	return err
 }
 
-func (t TranscriptSegmentMongoRepository) Exist(fileName string) bool {
+func (t TranscriptSegmentMongoRepository) Exist(fileName, transcriptId string) bool {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 	db := t.Database
 
-	result, _ := db.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"fileName": fileName})
+	result, _ := db.Collection(t.CollectionName).CountDocuments(ctx, bson.M{"fileName": fileName, "transcriptId": IDToObjectID(transcriptId)})
 	return result == 1
 }
 

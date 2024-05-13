@@ -47,8 +47,13 @@ func PublishTranscriptMessage(transcript model.Transcript, connectors []*model.C
 		return err
 	}
 
-	SpeechToProcessTopic.Publish(context.Background(), &pubsub.Message{
+	result := SpeechToProcessTopic.Publish(context.Background(), &pubsub.Message{
 		Data: b,
 	})
+	_, err = result.Get(context.Background())
+	if err != nil {
+		return err
+	}
+
 	return nil
 }

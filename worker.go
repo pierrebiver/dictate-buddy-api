@@ -17,6 +17,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"runtime"
 	"sync"
 	"syscall"
 	"time"
@@ -109,7 +110,11 @@ func exportToNoteTakingApp(data model.TranscriptionMessage) {
 
 func recoverWithLogs(m *pubsub.Message) {
 	if r := recover(); r != nil {
-		errortracking.Tracker.CaptureError(fmt.Errorf("worker error panic: %v", r), nil)
+		buf := make([]byte, 1024)
+		n := runtime.Stack(buf, false)
+		// Store the stack trace along with the panic information
+		fullStackTrace := fmt.Sprintf("%v\n%s", r, buf[:n])
+		errortracking.Tracker.CaptureError(fmt.Errorf("worker error panic: %s", fullStackTrace), nil)
 		m.Nack()
 	}
 }
