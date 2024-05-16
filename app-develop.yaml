@@ -20,3 +20,4 @@ env_variables:
   REVENUECAT_BEARER_TOKEN: "ded8TMA6xar5pwmyef"
   GOOGLE_PUBSUB_SUBSCRIPTION_ID: "transcriptionSubscription"
   GOOGLE_PUBSUB_TOPIC_ID: "speechToProcess"
+  WORKER_URL: "https://worker-transcript-dot-transcript-ai.uc.r.appspot.com"
