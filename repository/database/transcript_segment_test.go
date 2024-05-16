@@ -57,19 +57,20 @@ func TestTranscriptSegmentMongoRepository_Exist(t *testing.T) {
 		CollectionName: "TestTranscriptSegmentMongoRepository_Exist",
 	}
 
+	transcriptId := primitive.NewObjectID()
 	transcriptionSegment := model.TranscriptionSegment{
 		CreatedAt:    time.Now(),
 		FileName:     "test.txt",
 		ID:           primitive.NewObjectID(),
 		Text:         "This is a test transcript segment",
-		TranscriptID: primitive.NewObjectID(),
+		TranscriptID: transcriptId,
 	}
 	err := transcriptSegmentRepository.Create(transcriptionSegment)
 	if err != nil {
 		t.Errorf("Error creating transcript segment: %v", err)
 	}
 
-	exist := transcriptSegmentRepository.Exist("test.txt")
+	exist := transcriptSegmentRepository.Exist("test.txt", transcriptId.Hex())
 	assert.True(t, exist)
 }
 

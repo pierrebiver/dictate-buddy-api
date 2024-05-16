@@ -32,7 +32,7 @@ type TranscriptSegmentRepository interface {
 	Create(input model.TranscriptionSegment) error
 	GetMany(skip, take int, transcriptId string) (*model.TranscriptSegmentTotalCount, error)
 	Count(transcriptId string) int64
-	Exist(fileName string) bool
+	Exist(fileName, transcriptId string) bool
 	DeleteAll(userId string) error
 }
 

@@ -29,7 +29,7 @@ func ProcessTranscription(message model.TranscriptionMessage) error {
 
 func process(transcriptId, fileName, userId string) error {
 	transcriptSegmentRepository := database.NewTranscriptSegmentRepository()
-	if exist := transcriptSegmentRepository.Exist(fileName); exist == true {
+	if exist := transcriptSegmentRepository.Exist(fileName, transcriptId); exist == true {
 		return nil
 	}
 
@@ -42,6 +42,7 @@ func process(transcriptId, fileName, userId string) error {
 	if err = database.NewTranscriptRepository().UpdateFileStatusTranscribed(transcriptId, fileName); err != nil {
 		return err
 	}
+
 	newSegment := model.TranscriptionSegment{
 		CreatedAt:    time.Now(),
 		FileName:     fileName,

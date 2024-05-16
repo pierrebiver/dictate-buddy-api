@@ -6,6 +6,11 @@ import (
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
 	"dictate-buddy-api/utils"
+	"dictate-buddy-api/utils/errortracking"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
 )
 
 var transcriptRepository = database.NewTranscriptRepository()
@@ -26,6 +31,9 @@ func (r *mutationResolver) DeleteTranscript(ctx context.Context, transcriptID st
 
 func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors []*model.ConnectorInput, transcriptID string) (model.CreditCheckStatus, error) {
 	userId := c.GetUserIdFromContext(ctx)
+
+	sendWakeUpRequestWorker()
+
 	transcript, _ := transcriptRepository.Get(transcriptID, userId)
 	user, _ := userRepository.Get(userId)
 
@@ -52,6 +60,13 @@ func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors 
 	}
 
 	return model.CreditCheckStatusSuccess, nil
+}
+
+func sendWakeUpRequestWorker() {
+	_, err := http.Get(fmt.Sprintf("%v/wake-up", os.Getenv("WORKER_URI")))
+	if err != nil {
+		errortracking.Tracker.CaptureError(errors.New(fmt.Sprintf("Failed to send wake-up request: %v", err)), nil)
+	}
 }
 
 func (r *mutationResolver) UpdateTranscriptTitle(ctx context.Context, title string, transcriptionID string) (bool, error) {
