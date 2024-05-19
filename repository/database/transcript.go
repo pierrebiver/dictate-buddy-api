@@ -24,6 +24,13 @@ func NewTranscriptRepository() repository.TranscriptRepository {
 	}
 }
 
+func (t TranscriptMongoRepository) UpdateSummary(summary, userId, id string) error {
+	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
+
+	_, err := t.Database.Collection(t.CollectionName).UpdateOne(ctx, bson.M{"_id": IDToObjectID(id), "userId": userId}, bson.M{"$set": bson.M{"summary": summary}})
+	return err
+}
+
 func (t TranscriptMongoRepository) DeleteAll(userId string) error {
 	var ctx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 

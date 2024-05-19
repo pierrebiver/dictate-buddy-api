@@ -26,6 +26,7 @@ type TranscriptRepository interface {
 	UpdateFileStatusTranscribed(id, fileName string) error
 	UpdateStatus(status model.TranscriptStatus, userId string, id primitive.ObjectID) error
 	UpdateNoteExporter(id string, exporter model.TranscriptExporter) error
+	UpdateSummary(summary, userId, id string) error
 }
 
 type TranscriptSegmentRepository interface {
