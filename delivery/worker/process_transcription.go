@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+var transcriptRepository = database.NewTranscriptRepository()
+
 func ProcessTranscription(message model.TranscriptionMessage) error {
 	c.AddStartTranscriptionEvent(message.TranscriptionID, len(message.FileNames))
 	startTranscriptTime := time.Now()
@@ -59,23 +61,43 @@ func process(transcriptId, fileName, userId string) error {
 
 func updateTranscriptMeta(transcriptId, userId string) error {
 	var segment model.TranscriptionSegment
-	var title string
-	result, err := database.NewTranscriptSegmentRepository().GetMany(0, 1, transcriptId)
+	result, err := database.NewTranscriptSegmentRepository().GetMany(0, 7, transcriptId)
 	if err != nil {
 		return err
 	}
 
 	segment = *result.TranscriptSegments[0]
-	title = c.GenerateTitle(segment.Text)
-	transcriptRepository := database.NewTranscriptRepository()
-	err = transcriptRepository.UpdateTitle(title, userId, transcriptId)
+	err = updateTitle(transcriptId, userId, segment.Text)
 	if err != nil {
 		return err
 	}
+
+	err = updateSummary(transcriptId, userId, result.TranscriptSegments)
+	if err != nil {
+		return err
+	}
+
 	err = transcriptRepository.UpdateStatus(model.TranscriptStatusDone, userId, database.IDToObjectID(transcriptId))
 	if err != nil {
 		return err
 	}
 
 	return nil
+}
+
+func updateTitle(transcriptId, userId, text string) error {
+	title := c.GenerateTitle(text)
+	err := transcriptRepository.UpdateTitle(title, userId, transcriptId)
+	return err
+}
+
+func updateSummary(transcriptId, userId string, segments []*model.TranscriptionSegment) error {
+	fullText := ""
+	for _, segment := range segments {
+		fullText = fullText + segment.Text
+	}
+	summary := c.GenerateSummary(fullText)
+
+	err := transcriptRepository.UpdateSummary(summary, userId, transcriptId)
+	return err
 }

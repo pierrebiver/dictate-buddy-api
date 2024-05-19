@@ -363,6 +363,38 @@ func TestTranscriptMongoRepository_UpdateTitle(t *testing.T) {
 	assert.Equal(t, newTitle, *retrievedTranscript.Title)
 }
 
+func TestTranscriptMongoRepository_UpdateSummary(t *testing.T) {
+	transcriptRepository := TranscriptMongoRepository{
+		Database:       db,
+		CollectionName: "TestTranscriptMongoRepository_UpdateSummary",
+	}
+
+	transcript := &model.Transcript{
+		CreatedAt:         time.Now(),
+		DurationInSeconds: nil,
+		Exporter:          []*model.TranscriptExporter{},
+		Files:             []*model.AudioFile{},
+		ID:                primitive.NewObjectID(),
+		Language:          nil,
+		Status:            model.TranscriptStatusCreated,
+		Summary:           nil,
+		Title:             nil,
+		UserID:            "user123",
+	}
+	_, err := transcriptRepository.Database.Collection(transcriptRepository.CollectionName).InsertOne(nil, transcript)
+	if err != nil {
+		t.Errorf("Error adding transcript: %v", err)
+	}
+
+	newSummary := "New summary"
+	if err := transcriptRepository.UpdateSummary(newSummary, transcript.UserID, transcript.ID.Hex()); err != nil {
+		t.Errorf("Error updating transcript summary: %v", err)
+	}
+
+	retrievedTranscript, _ := transcriptRepository.Get(transcript.ID.Hex(), transcript.UserID)
+	assert.Equal(t, newSummary, *retrievedTranscript.Summary)
+}
+
 func TestTranscriptMongoRepository_DeleteAll(t *testing.T) {
 	transcriptRepository := TranscriptMongoRepository{
 		Database:       db,
