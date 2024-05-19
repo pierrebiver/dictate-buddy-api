@@ -63,7 +63,7 @@ func (r *mutationResolver) TriggerTranscription(ctx context.Context, connectors 
 }
 
 func sendWakeUpRequestWorker() {
-	_, err := http.Get(fmt.Sprintf("%v/wake-up", os.Getenv("WORKER_URI")))
+	_, err := http.Get(fmt.Sprintf("%v/wake-up", os.Getenv("WORKER_URL")))
 	if err != nil {
 		errortracking.Tracker.CaptureError(errors.New(fmt.Sprintf("Failed to send wake-up request: %v", err)), nil)
 	}
