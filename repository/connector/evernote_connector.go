@@ -42,7 +42,7 @@ func (e EverNoteConnector) CreateNote(title, databaseId string) (string, error) 
 	panic("implement me")
 }
 
-func (e EverNoteConnector) UpdateNote(noteId, content string) error {
+func (e EverNoteConnector) UpdateNote(noteId, content string, header *string) error {
 	//TODO implement me
 	panic("implement me")
 }

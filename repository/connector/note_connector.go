@@ -11,7 +11,7 @@ type NoteConnector interface {
 	UpdateConnectorName(name string) error
 	AddNote(transcriptId, databaseId string) error
 	CreateNote(title, databaseId string) (string, error)
-	UpdateNote(noteId, content string) error
+	UpdateNote(noteId, content string, header *string) error
 	DefaultDatabase() *string
 	Name() string
 	ConnectorID() *string
@@ -29,12 +29,23 @@ func AddNote(nc NoteConnector, transcriptId, databaseId, userId string, connecto
 		return err
 	}
 
+	if transcript.Summary != nil {
+		header := "Summary"
+		nc.UpdateNote(noteId, *transcript.Summary, &header)
+	}
+
 	count := transcriptSegmentRepository.Count(transcriptId)
 	for i := int64(0); i < count; i++ {
 		segmentTotal, _ := transcriptSegmentRepository.GetMany(int(i), 1, transcriptId)
 		if len(segmentTotal.TranscriptSegments) > 0 {
+			var header *string
+			value := "Transcript"
+			header = &value
+			if i > 0 {
+				header = nil
+			}
 			segment := segmentTotal.TranscriptSegments[0]
-			if err := nc.UpdateNote(noteId, segment.Text); err != nil {
+			if err := nc.UpdateNote(noteId, segment.Text, header); err != nil {
 				return err
 			}
 		}
