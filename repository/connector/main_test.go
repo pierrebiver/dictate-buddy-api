@@ -56,7 +56,7 @@ func setupConnector() {
 
 func setupTranscript() {
 	title := "This is an integration test"
-
+	summary := "This is an integration test"
 	testTranscriptId = primitive.NewObjectID()
 	transcript := model.Transcript{
 		CreatedAt:         time.Now(),
@@ -67,6 +67,7 @@ func setupTranscript() {
 		Status:            model.TranscriptStatusDone,
 		Title:             &title,
 		UserID:            testUserId,
+		Summary:           &summary,
 	}
 	database.GetDatabase().Collection("Transcript").InsertOne(nil, transcript)
 

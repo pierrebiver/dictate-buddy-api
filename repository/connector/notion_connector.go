@@ -176,10 +176,10 @@ func createNoteRequestBody(title string, databaseId string) ([]byte, error) {
 	})
 }
 
-func (n NotionConnector) UpdateNote(noteId, content string) error {
+func (n NotionConnector) UpdateNote(noteId, content string, header *string) error {
 	url := fmt.Sprintf("https://api.notion.com/v1/blocks/%v/children", noteId)
 
-	requestBody, err := updateNoteBody(content)
+	requestBody, err := updateNoteBody(content, header)
 	if err != nil {
 		return errortracking.Tracker.CaptureError(fmt.Errorf("error updateNoteBody Notion: %v", err), nil)
 	}
@@ -202,37 +202,17 @@ func (n NotionConnector) UpdateNote(noteId, content string) error {
 	return nil
 }
 
-func updateNoteBody(content string) ([]byte, error) {
-	return json.Marshal(map[string]interface{}{
-		"children": []map[string]interface{}{
-			{
-				"object": "block",
-				"type":   "paragraph",
-				"paragraph": map[string]interface{}{
-					"rich_text": []map[string]interface{}{
-						{
-							"type": "text",
-							"text": map[string]string{
-								"content": content,
-							},
-						},
-					},
-				},
-			},
-		},
+func updateNoteBody(content string, header *string) ([]byte, error) {
+	children := make([]Block, 0)
+	if header != nil {
+		children = append(children, CreateHeading2Block(*header))
+	}
+
+	children = append(children, CreateParagraphBlock(content))
+
+	return json.Marshal(NotionRequest{
+		Children: children,
 	})
-}
-
-type DatabaseObjectResponse struct {
-	Object string `json:"object"`
-	ID     string `json:"id"`
-	Title  []struct {
-		PlainText string `json:"plain_text"`
-	} `json:"title"`
-}
-
-type SearchResponse struct {
-	Results []DatabaseObjectResponse `json:"results"`
 }
 
 type NotionClient struct {

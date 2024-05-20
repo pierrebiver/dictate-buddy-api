@@ -3,6 +3,7 @@ package connector
 import (
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
+	"dictate-buddy-api/utils/errortracking"
 	"fmt"
 )
 
@@ -19,7 +20,8 @@ func getConnectorsByType(connectorType model.NoteConnectorType, userId string) [
 	case model.NoteConnectorTypeNotion:
 		return getNoteConnectors[model.NotionExtraData](userId, connectorType)
 	}
-	panic(fmt.Sprintf("Connector type %v not implemented", connectorType))
+
+	return []NoteConnector{}
 }
 
 func getNoteConnectors[T any](userId string, connectorType model.NoteConnectorType) []NoteConnector {
@@ -40,5 +42,5 @@ func GetNoteConnector(connectorType model.NoteConnectorType, userId, connectorId
 		//case model.NoteConnectorTypeEvernote:
 		//	return NewEvernoteConnector(userId)
 	}
-	panic(fmt.Sprintf("Connector type %v not implemented", connectorType))
+	return nil, errortracking.Tracker.CaptureError(fmt.Errorf("Connector type %v not implemented", connectorType), nil)
 }
