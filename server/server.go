@@ -58,7 +58,7 @@ func main() {
 	r.Handle("/graphql", graphQLHandler)
 	r.HandleFunc("/audio-upload", sentryHandler.HandleFunc(rest.UploadAudio))
 	r.HandleFunc("/notion-oauth-callback", sentryHandler.HandleFunc(rest.NotionOauthCallback))
-	r.Route("/revenuecat-webhook", webhooks.RevenueCatWebhooksRouter)
+	r.HandleFunc("/revenuecat-webhook", sentryHandler.HandleFunc(webhooks.MainWebhookHandler))
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%s", port),
 		// Good practice to set timeouts to avoid Slowloris attacks.
