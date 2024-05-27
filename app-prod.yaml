@@ -10,7 +10,7 @@ main: dictate-buddy-api/server
 service: server-transcript
 
 env_variables:
-  DATABASE_NAME: "dictate-buddy"
+  DATABASE_NAME: "dictate-buddy-prod"
   PORT: "8080"
   CONNECTOR_REDIRECT_URI: "https://server-transcript-dot-transcript-ai.uc.r.appspot.com/notion-oauth-callback"
   GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
