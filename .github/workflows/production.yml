@@ -5,12 +5,18 @@ on:
       - production
 
 jobs:
-  job_id:
+  deploy:
     permissions:
       contents: 'read'
       id-token: 'write'
 
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service:
+          - server
+          - worker
+
     steps:
       - name: Check out code
         uses: actions/checkout@v1
@@ -21,26 +27,14 @@ jobs:
           service_account: 'transcript-service@transcript-ai-prod.iam.gserviceaccount.com'
           credentials_json: ${{secrets.GOOGLE_APP_CREDENTIALS}}
 
-      - name: Deploy server
+      - name: Deploy ${{ matrix.service }}
         uses: 'google-github-actions/deploy-appengine@v2'
         with:
-          deliverables: 'app-prod.yaml'
+          deliverables: ${{ matrix.service == 'server' && 'app-prod.yaml' || 'app-worker-prod.yaml' }}
           env_vars: |-
             CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY}}
             DATABASE_URL=${{secrets.DATABASE_URL}}
-            NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
-            NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
-            NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
-            AXIOM_TOKEN=${{secrets.AXIOM_TOKEN}}
-
-      - name: Deploy worker
-        uses: 'google-github-actions/deploy-appengine@v2'
-        with:
-          deliverables: 'app-worker-prod.yaml'
-          env_vars: |-
-            CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY}}
-            DATABASE_URL=${{secrets.DATABASE_URL}}
-            NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
-            NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
-            NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
+            NLP_API_KEY=${{secrets.NLP_API_KEY}}
+            NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID}}
+            NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET}}
             AXIOM_TOKEN=${{secrets.AXIOM_TOKEN}}
