@@ -1,16 +1,37 @@
 package webhooks
 
 import (
-	sentryhttp "github.com/getsentry/sentry-go/http"
-	"github.com/go-chi/chi/v5"
+	"net/http"
 )
 
-func RevenueCatWebhooksRouter(r chi.Router) {
-	sentryHandler := sentryhttp.New(sentryhttp.Options{})
+func MainWebhookHandler(w http.ResponseWriter, r *http.Request) {
+	payload, err := getEvent(w, r)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
 
-	r.Post("/validate_start_subscription", sentryHandler.HandleFunc(ValidateStartSubscriptionWebhookHandler))
-	r.Post("/renew_uncancel_subscription", sentryHandler.HandleFunc(RenewUnCancelSubscriptionWebhookHandler))
-	r.Post("/cancel_subscription", sentryHandler.HandleFunc(CancelSubscriptionWebhookHandler))
-	r.Post("/expire_subscription", sentryHandler.HandleFunc(ExpireSubscriptionWebhookHandler))
-	r.Post("/single_purchase", sentryHandler.HandleFunc(SinglePurchaseWebhookHandler))
+	switch payload.Event.Type {
+	case "RENEWAL":
+	case "UNCANCELLATION":
+	case "INITIAL_PURCHASE":
+		err = RenewUnCancelSubscription(payload)
+		break
+	case "CANCELLATION":
+		err = CancelSubscription(payload)
+		break
+	case "EXPIRATION":
+		err = ExpireSubscription(payload)
+		break
+	case "NON_RENEWING_PURCHASE":
+		err = SinglePurchase(payload)
+		break
+	}
+
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 }
