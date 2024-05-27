@@ -25,6 +25,7 @@ func MainWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		break
 	case "NON_RENEWING_PURCHASE":
 		err = SinglePurchase(payload)
+		break
 	}
 
 	if err != nil {
