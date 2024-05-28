@@ -1,0 +1,30 @@
+[{
+  "_id": {
+    "$oid": "65fc4a9fe994f5d03f783175"
+  },
+  "plan": "PRO",
+  "credit": 9000,
+  "entitlementId": "pro",
+  "packageId": "$rc_monthly"
+},
+{
+  "_id": {
+    "$oid": "66111eb55a0028be76fc9a21"
+  },
+  "credit": 1800,
+  "packageId": "credits_30mins"
+},
+{
+  "_id": {
+    "$oid": "66111ee45a0028be76fc9a22"
+  },
+  "credit": 5100,
+  "packageId": "credits_85mins"
+},
+{
+  "_id": {
+    "$oid": "66111f0c5a0028be76fc9a23"
+  },
+  "credit": 15000,
+  "packageId": "credits_250"
+}]
