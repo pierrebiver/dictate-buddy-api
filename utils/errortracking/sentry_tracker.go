@@ -5,13 +5,15 @@ import (
 	"github.com/getsentry/sentry-go"
 	"log"
 	"os"
+	"runtime/debug"
 )
 
 type SentryTracker struct{}
 
 func (s *SentryTracker) CaptureError(err error, tags map[string]string) error {
-	if os.Getenv("ENVIRONMENT") == "local" {
+	if os.Getenv("ENVIRONMENT") == "local" || os.Getenv("ENVIRONMENT") == "" {
 		fmt.Println(err)
+		debug.PrintStack()
 		return err
 	}
 

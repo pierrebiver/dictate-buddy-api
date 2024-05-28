@@ -13,7 +13,11 @@ func MainWebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 	switch payload.Event.Type {
 	case "RENEWAL":
+		err = RenewUnCancelSubscription(payload)
+		break
 	case "UNCANCELLATION":
+		err = RenewUnCancelSubscription(payload)
+		break
 	case "INITIAL_PURCHASE":
 		err = RenewUnCancelSubscription(payload)
 		break
@@ -26,6 +30,8 @@ func MainWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	case "NON_RENEWING_PURCHASE":
 		err = SinglePurchase(payload)
 		break
+	default:
+		println("not found")
 	}
 
 	if err != nil {

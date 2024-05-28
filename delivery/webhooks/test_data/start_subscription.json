@@ -1,0 +1,41 @@
+{
+  "api_version": "1.0",
+  "event": {
+    "aliases": [
+      "user_2YkaPN235bW4n4uxh0Pm6ujIN8N",
+      "$RCAnonymousID:774150103ca145fc88b8058bea41eb23"
+    ],
+    "app_id": "app98d40ff582",
+    "app_user_id": "user_2YkaPN235bW4n4uxh0Pm6ujIN8N",
+    "commission_percentage": 0.3,
+    "country_code": "DK",
+    "currency": "DKK",
+    "entitlement_id": null,
+    "entitlement_ids": ["pro"],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1713182506529,
+    "expiration_at_ms": null,
+    "id": "BF1EF8DD-7F50-4A14-B69E-86E06AE511B1",
+    "is_family_share": false,
+    "offer_code": null,
+    "original_app_user_id": "$RCAnonymousID:774150103ca145fc88b8058bea41eb23",
+    "original_transaction_id": "2000000572246543",
+    "period_type": "NORMAL",
+    "presented_offering_id": "credits",
+    "price": 4.139,
+    "price_in_purchased_currency": 29,
+    "product_id": "db_iap_30credits_299",
+    "purchased_at_ms": 1713182503000,
+    "store": "APP_STORE",
+    "subscriber_attributes": {
+      "$attConsentStatus": {
+        "updated_at_ms": 1711621450728,
+        "value": "denied"
+      }
+    },
+    "takehome_percentage": 0.7,
+    "tax_percentage": 0.14,
+    "transaction_id": "2000000572246543",
+    "type": "INITIAL_PURCHASE"
+  }
+}
