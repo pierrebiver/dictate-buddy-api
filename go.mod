@@ -8,7 +8,7 @@ require (
 	github.com/99designs/gqlgen v0.17.47
 	github.com/axiomhq/axiom-go v0.17.8
 	github.com/cenkalti/backoff/v4 v4.3.0
-	github.com/clerkinc/clerk-sdk-go v1.49.0
+	github.com/clerkinc/clerk-sdk-go v1.49.1
 	github.com/getsentry/sentry-go v0.28.0
 	github.com/go-chi/chi/v5 v5.0.12
 	github.com/go-errors/errors v1.4.2
