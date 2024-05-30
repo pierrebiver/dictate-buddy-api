@@ -20,4 +20,3 @@ env_variables:
   ENVIRONMENT: "production"
   GOOGLE_PUBSUB_SUBSCRIPTION_ID: "transcriptionSubscription"
   GOOGLE_PUBSUB_TOPIC_ID: "speechToProcess"
-  WORKER_URL: "https://worker-transcript-dot-transcript-ai-prod.ue.r.appspot.com"
