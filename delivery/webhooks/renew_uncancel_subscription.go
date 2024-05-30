@@ -4,13 +4,11 @@ import (
 	"dictate-buddy-api/model"
 	"dictate-buddy-api/repository/database"
 	"dictate-buddy-api/utils/errortracking"
-	"fmt"
 	"time"
 )
 
 func RenewUnCancelSubscription(payload *model.WebhookPayload) error {
 	entitlementId := payload.Event.EntitlementIDs[0]
-	fmt.Printf("renew uncancel hello world")
 	subscriptionDetails, err := database.NewProductRepository().GetByEntitlement(entitlementId)
 	if err != nil {
 		return errortracking.Tracker.CaptureError(err, map[string]string{"entitlementID": entitlementId, "userId": payload.Event.AppUserID})
