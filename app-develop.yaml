@@ -15,7 +15,7 @@ env_variables:
   CONNECTOR_REDIRECT_URI: "https://server-transcript-dot-transcript-ai.uc.r.appspot.com/notion-oauth-callback"
   GOOGLE_CLOUD_PROJECT_ID: "transcript-ai"
   GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT: "pb-audio-to-transcript"
-  MAX_MESSAGE_PUBSUB: "2"
+  MAX_MESSAGE_PUBSUB: "1"
   ENVIRONMENT: "development"
   REVENUECAT_BEARER_TOKEN: "ded8TMA6xar5pwmyef"
   GOOGLE_PUBSUB_SUBSCRIPTION_ID: "transcriptionSubscription"
