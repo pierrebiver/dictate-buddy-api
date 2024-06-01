@@ -44,7 +44,7 @@ func PublishTranscriptMessage(transcript model.Transcript, connectors []*model.C
 
 	b, err := json.Marshal(t)
 	if err != nil {
-		return err
+		return errortracking.Tracker.CaptureError(fmt.Errorf("error marshal transcript msg: %+v", err), map[string]string{"transcription_id": transcript.ID.Hex()})
 	}
 
 	result := SpeechToProcessTopic.Publish(context.Background(), &pubsub.Message{
@@ -52,7 +52,7 @@ func PublishTranscriptMessage(transcript model.Transcript, connectors []*model.C
 	})
 	_, err = result.Get(context.Background())
 	if err != nil {
-		return err
+		return errortracking.Tracker.CaptureError(fmt.Errorf("publish message to topic : %+v", err), map[string]string{"transcription_id": transcript.ID.Hex()})
 	}
 
 	return nil
