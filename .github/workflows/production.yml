@@ -34,7 +34,7 @@ jobs:
           env_vars: |-
             CLERK_SECRET_KEY=${{secrets.CLERK_SECRET_KEY}}
             DATABASE_URL=${{secrets.DATABASE_URL}}
-            NLP_API_KEY=${{secrets.NLP_API_KEY}}
+            NLP_API_KEY=${{secrets.NLP_API_KEY_DEV}}
             NOTION_CLIENT_ID=${{secrets.NOTION_CLIENT_ID_DEV}}
             NOTION_CLIENT_SECRET=${{secrets.NOTION_CLIENT_SECRET_DEV}}
             AXIOM_TOKEN=${{secrets.AXIOM_TOKEN}}
