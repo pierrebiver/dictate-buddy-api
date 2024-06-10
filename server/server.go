@@ -18,6 +18,7 @@ import (
 	"github.com/go-errors/errors"
 	_ "github.com/joho/godotenv/autoload"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -59,6 +60,7 @@ func main() {
 	r.HandleFunc("/audio-upload", sentryHandler.HandleFunc(rest.UploadAudio))
 	r.HandleFunc("/notion-oauth-callback", sentryHandler.HandleFunc(rest.NotionOauthCallback))
 	r.HandleFunc("/revenuecat-webhook", sentryHandler.HandleFunc(webhooks.MainWebhookHandler))
+	r.HandleFunc("/my-test-metadata", metadataHandler)
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%s", port),
 		// Good practice to set timeouts to avoid Slowloris attacks.
@@ -70,4 +72,26 @@ func main() {
 
 	log.Printf("Server up and running on port: %v ", port)
 	log.Fatal(srv.ListenAndServe())
+}
+
+func metadataHandler(w http.ResponseWriter, r *http.Request) {
+	url := "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/email"
+	req, _ := http.NewRequest("GET", url, nil)
+	req.Header.Add("Metadata-Flavor", "Google")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer resp.Body.Close()
+
+	email, err := io.ReadAll(resp.Body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Fprintf(w, "Service Account Email: %s\n", email)
 }
