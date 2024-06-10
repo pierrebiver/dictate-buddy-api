@@ -16,7 +16,7 @@ env_variables:
   GOOGLE_CLOUD_PROJECT_ID: "transcript-ai-prod"
   GOOGLE_CLOUD_BUCKET_AUDIO_TO_TRANSCRIPT: "pb-audio-to-transcript-prod"
   MAX_MESSAGE_PUBSUB: "8"
-  DATABASE_NAME: "dictate-buddy"
+  DATABASE_NAME: "dictate-buddy-prod"
   ENVIRONMENT: "production"
   GOOGLE_PUBSUB_SUBSCRIPTION_ID: "transcriptionSubscription"
   GOOGLE_PUBSUB_TOPIC_ID: "speechToProcess"
