@@ -9,7 +9,7 @@ require (
 	github.com/axiomhq/axiom-go v0.18.1
 	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/clerkinc/clerk-sdk-go v1.49.1
-	github.com/getsentry/sentry-go v0.28.0
+	github.com/getsentry/sentry-go v0.28.1
 	github.com/go-chi/chi/v5 v5.0.12
 	github.com/go-errors/errors v1.4.2
 	github.com/joho/godotenv v1.5.1
