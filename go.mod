@@ -13,7 +13,7 @@ require (
 	github.com/go-chi/chi/v5 v5.1.0
 	github.com/go-errors/errors v1.4.2
 	github.com/joho/godotenv v1.5.1
-	github.com/nlpcloud/nlpcloud-go v1.1.50
+	github.com/nlpcloud/nlpcloud-go v1.1.51
 	github.com/stretchr/testify v1.9.0
 	github.com/vektah/gqlparser v1.3.1
 	github.com/vektah/gqlparser/v2 v2.5.16
