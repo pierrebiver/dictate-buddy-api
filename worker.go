@@ -36,11 +36,12 @@ func main() {
 	done := make(chan bool, 1)
 
 	defer sentry.Flush(1 * time.Second)
+	cctx, cancel := context.WithCancel(context.Background())
 
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
 	go func() {
-		listenToSubscription()
+		listenToSubscription(cctx)
 		done <- true
 	}()
 	log.Printf("Worker up and running")
@@ -48,6 +49,8 @@ func main() {
 
 	<-sigs
 	log.Println("Interrupt signal received, shutting down...")
+	cancel()
+	<-done
 
 	err := client.PubsubClient.Close()
 	if err != nil {
@@ -57,7 +60,6 @@ func main() {
 
 	server.Close()
 
-	<-done
 	log.Println("Worker shutdown gracefully")
 }
 
@@ -88,13 +90,10 @@ func startHTTPServer() *http.Server {
 	return srv
 }
 
-func listenToSubscription() {
+func listenToSubscription(ctx context.Context) {
 	subscription := client.TranscriptionSubscription
 
-	cctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	err := subscription.Receive(cctx, processTranscription)
+	err := subscription.Receive(ctx, processTranscription)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		errortracking.Tracker.CaptureError(fmt.Errorf("could not receive messages: %v", err), nil)
 	}
