@@ -5,7 +5,7 @@ require (
 	cloud.google.com/go/pubsub v1.43.0
 	cloud.google.com/go/storage v1.43.0
 	github.com/99designs/gqlgen v0.17.54
-	github.com/axiomhq/axiom-go v0.21.0
+	github.com/axiomhq/axiom-go v0.21.1
 	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/clerkinc/clerk-sdk-go v1.49.1
 	github.com/getsentry/sentry-go v0.29.0
