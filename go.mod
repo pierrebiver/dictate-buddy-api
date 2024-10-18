@@ -3,7 +3,7 @@ module dictate-buddy-api
 go 1.22
 require (
 	cloud.google.com/go/pubsub v1.44.0
-	cloud.google.com/go/storage v1.44.0
+	cloud.google.com/go/storage v1.45.0
 	github.com/99designs/gqlgen v0.17.55
 	github.com/axiomhq/axiom-go v0.21.1
 	github.com/cenkalti/backoff/v4 v4.3.0
