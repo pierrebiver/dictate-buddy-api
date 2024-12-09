@@ -4,7 +4,7 @@ go 1.22
 require (
 	cloud.google.com/go/pubsub v1.45.3
 	cloud.google.com/go/storage v1.48.0
-	github.com/99designs/gqlgen v0.17.57
+	github.com/99designs/gqlgen v0.17.58
 	github.com/axiomhq/axiom-go v0.21.1
 	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/clerkinc/clerk-sdk-go v1.49.1
