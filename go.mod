@@ -1,6 +1,7 @@
 module dictate-buddy-api
 
-go 1.22
+go 1.22.5
+
 require (
 	cloud.google.com/go/pubsub v1.45.3
 	cloud.google.com/go/storage v1.48.0
@@ -16,7 +17,7 @@ require (
 	github.com/stretchr/testify v1.10.0
 	github.com/vektah/gqlparser v1.3.1
 	github.com/vektah/gqlparser/v2 v2.5.21
-	go.mongodb.org/mongo-driver v1.17.2
+	go.mongodb.org/mongo-driver v1.17.9
 )
 
 require (
